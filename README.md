@@ -18,6 +18,8 @@ Orderparthy has three planned experiences:
 | Merchant workspace | Give owners and staff a complete view of accepted work, customers, resources, money, documents and outstanding actions |
 | Platform administration | Manage merchant onboarding, connected accounts, subscriptions, usage, failures and authorized support |
 
+The owner workspace is central. Every order, booking or job should expose its reference, customer, scope, promised date, assigned person, operational stage, payment position and next action. Its detail page should retain the relevant conversation, approvals, execution history, financial documents and issues.
+
 ## Implemented foundation
 
 - A native Node.js 24 Vercel Function at `/api/health` checks Supabase through a read-only database function.
@@ -25,9 +27,7 @@ Orderparthy has three planned experiences:
 - The API handles missing configuration, unavailable dependencies, invalid responses and request timeouts without exposing credentials.
 - The repository contains a versioned SQL migration, automated endpoint tests and deployment configuration for Mumbai.
 
-See [infrastructure and development setup](docs/infrastructure.md) for configured services, environment variables and verification. A successful health check confirms this connection only; it does not establish that ordering, billing, authentication or messaging has been implemented.
-
-The owner workspace is central. Every order, booking or job should expose its reference, customer, scope, promised date, assigned person, operational stage, payment position and next action. Its detail page should retain the relevant conversation, approvals, execution history, financial documents and issues.
+[Open the live setup page](https://orderparthy.vercel.app) or [check the API](https://orderparthy.vercel.app/api/health). See [infrastructure and development setup](docs/infrastructure.md) for configured services, environment variables and verification. A successful health check confirms this connection only; it does not establish that ordering, billing, authentication or messaging has been implemented.
 
 ## Planned capabilities
 

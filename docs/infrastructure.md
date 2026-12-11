@@ -11,11 +11,15 @@
 | Supabase region | Mumbai, `ap-south-1` |
 | Supabase project reference | `xbuuqiqmlrdoitgtccaz` |
 | API hosting | Vercel, native Node.js 24 Functions |
+| Vercel project | [orderparthy](https://vercel.com/manish63018-3859s-projects/orderparthy) |
+| Vercel project ID | `prj_awTydBLeKHQVFYWn3VR92TmO5OON` |
 | Function region | Mumbai, `bom1` |
+| Live setup page | [orderparthy.vercel.app](https://orderparthy.vercel.app) |
+| Health endpoint | [GET /api/health](https://orderparthy.vercel.app/api/health) |
 | Static output | `public/` |
 | Runtime dependencies | None |
 
-Supabase was created in the owner-approved `manish63018-3859's projects` organization on 11 December 2026. Vercel linking and live deployment verification are pending in this initial source commit; the deployment record below will be updated after verification. No business data has been loaded.
+Supabase was created in the owner-approved `manish63018-3859's projects` organization on 11 December 2026. Vercel is configured in the owner's corresponding team. The production API-to-database connection has been verified. No business data has been loaded.
 
 ## Request flow
 
@@ -70,7 +74,26 @@ The migration file is generated with the Supabase CLI and its version is aligned
 
 ## Deployment record
 
-The initial commit prepares Vercel deployment. The verified Vercel project, stable application URL, health result and checks will be recorded here after provisioning finishes.
+Verified on 11 December 2026:
+
+| Check | Observed result |
+| --- | --- |
+| Supabase readiness | `ACTIVE_HEALTHY` |
+| Applied migration | `20261211153959_orderparthy_health_probe` |
+| Probe privileges | Security invoker; empty search path; `anon` and `authenticated` can execute; no `service_role` execution grant |
+| Anonymous-role SQL probe | Returned `{"status":"ok","service":"orderparthy-db"}` |
+| Supabase project checks | Security, performance and health checks completed; no issues reported at that time |
+| Backend source commit | [`486e593`](https://github.com/Mannish2323/Orderparthy/commit/486e593863b8669bc7433909c4e1b12be820f58d) |
+| GitHub source verification | All 29 published file hashes matched the local source |
+| Vercel deployment | `dpl_6dARBv1rZU6Dmg5BYVH93QMeFJC8`, `READY`, production, `bom1` |
+| Deployment build | Syntax checks passed; 10 endpoint tests passed, 0 failed |
+| Public setup page | HTTP 200 |
+| Public health endpoint | HTTP 200, `status: ok`, `database: connected`, `Cache-Control: no-store` |
+| Environment scope | Both Supabase variables are production-only; the API key uses Vercel's sensitive variable type |
+
+The first deployment was uploaded through Vercel's API using the nine runtime/config/test files from the recorded GitHub commit. Vercel's initial Git repository link failed because the account lacked a GitHub Login Connection. The owner approved connecting `Mannish2323`, and Vercel requested email identity verification. That verification and the repository link are still pending, so a push to GitHub does **not yet** automatically deploy this project. The running deployment and Supabase connection are already functional.
+
+After identity verification, connect `Mannish2323/Orderparthy` in this existing project's Git settings, use `main` for production, deploy from Git and verify the health endpoint again. Do not create a duplicate project. Until the Git link is complete, deployment changes require an explicit upload/deployment action. These checks are a point-in-time infrastructure result, not a product release or an availability guarantee.
 
 ## Official implementation references
 
