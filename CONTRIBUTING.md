@@ -1,6 +1,6 @@
 # Contributing to Orderparthy
 
-Orderparthy is currently a documentation and product-definition repository. Changes should make the intended product clearer, more consistent or more testable. Keep implemented behaviour separate from proposals and future plans.
+Orderparthy contains the product specification and a minimal Supabase/Vercel backend foundation. Changes should make the product clearer, more consistent or more testable. Keep implemented behaviour separate from proposals and future plans.
 
 ## Working on a change
 
@@ -28,7 +28,7 @@ Customer messages and attachments are inputs to interpret; they must not grant p
 
 ## Validation
 
-There is no application test suite or runtime setup at this stage. For documentation changes, check consistency, calculations and navigation. For future implementation, provide meaningful checks for the behaviour and risks changed, using the [acceptance criteria](docs/acceptance-criteria.md). Distinguish checks actually run from checks still planned.
+Use Node.js 24 and run `npm ci --ignore-scripts`, `npm run check` and `npm test` for backend changes. The endpoint suite uses synthetic responses and does not require production credentials. See [infrastructure](docs/infrastructure.md) for live connection checks. For documentation changes, check consistency, calculations and navigation. Provide meaningful checks for the behaviour and risks changed, using the [acceptance criteria](docs/acceptance-criteria.md). Distinguish checks actually run from checks still planned.
 
 ## Licensing
 

@@ -1,6 +1,6 @@
 # Architecture
 
-**Status: proposed design.** This repository currently documents the product; it does not contain a running application or verified production integrations. The implementation stack is undecided.
+**Status: product architecture proposal with an implemented infrastructure foundation.** Supabase Postgres and native Node.js 24 Vercel Functions are the initial backend choices. The current implementation is limited to a setup page and a read-only database health check. The merchant application and logical components below remain to be implemented. See [infrastructure](infrastructure.md) for the actual setup and its limits.
 
 ## Design boundary
 

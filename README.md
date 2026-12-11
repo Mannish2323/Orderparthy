@@ -4,7 +4,7 @@
 
 Orderparthy is a proposed business automation platform that connects customer enquiries with the work a merchant must actually complete. The planned experience combines WhatsApp, Instagram and Gmail communication with structured orders, quotations, bookings, payments, billing, fulfilment and support.
 
-**Project status:** product definition and documentation. This repository does not yet contain a running application, connected merchant accounts or production integrations. Features below describe the intended product. Implementation progress belongs in the [roadmap](ROADMAP.md).
+**Project status:** infrastructure foundation. This repository includes a small Node.js backend, a Supabase database connectivity check, a setup status page and the product specification. Merchant accounts, the owner dashboard and business integrations are still planned. Features below describe the intended product. Implementation progress belongs in the [roadmap](ROADMAP.md).
 
 **Hinglish mein:** Business owner apna catalogue, rules aur channels connect karega. Customer ki enquiry se order, booking ya job banegi; owner ko har kaam ki confirmed details, payment position, responsible person aur next action ek jagah milega.
 
@@ -17,6 +17,15 @@ Orderparthy has three planned experiences:
 | Customer assistant | Answer from approved business information, understand images, collect missing details and help customers complete a supported request |
 | Merchant workspace | Give owners and staff a complete view of accepted work, customers, resources, money, documents and outstanding actions |
 | Platform administration | Manage merchant onboarding, connected accounts, subscriptions, usage, failures and authorized support |
+
+## Implemented foundation
+
+- A native Node.js 24 Vercel Function at `/api/health` checks Supabase through a read-only database function.
+- A setup page reports the result of a manual connection check.
+- The API handles missing configuration, unavailable dependencies, invalid responses and request timeouts without exposing credentials.
+- The repository contains a versioned SQL migration, automated endpoint tests and deployment configuration for Mumbai.
+
+See [infrastructure and development setup](docs/infrastructure.md) for configured services, environment variables and verification. A successful health check confirms this connection only; it does not establish that ordering, billing, authentication or messaging has been implemented.
 
 The owner workspace is central. Every order, booking or job should expose its reference, customer, scope, promised date, assigned person, operational stage, payment position and next action. Its detail page should retain the relevant conversation, approvals, execution history, financial documents and issues.
 
@@ -67,9 +76,10 @@ One merchant can eventually combine supported workflows. Art is not restricted t
 | [Acceptance criteria](docs/acceptance-criteria.md) | Observable behaviour required before release |
 | [Roadmap](ROADMAP.md) | Sequenced implementation and validation milestones |
 | [Repository metadata](docs/repository-settings.md) | GitHub About, topics and initial repository settings |
+| [Infrastructure](docs/infrastructure.md) | Supabase, Vercel, local validation and deployment setup |
 
 ## Current decisions
 
-India, INR and Asia/Kolkata reporting are initial planning assumptions. The implementation stack, providers, first pilot workflow, delivery budget and final commercial pricing remain to be selected. Provider terms and rates must be checked when an integration is implemented or a paid plan is published.
+India, INR and Asia/Kolkata reporting are initial planning assumptions. The initial infrastructure uses Supabase Postgres in Mumbai and Node.js 24 on Vercel. The merchant application framework, channel and payment providers, first pilot workflow, delivery budget and final commercial pricing remain to be selected. Provider terms and rates must be checked when an integration is implemented or a paid plan is published.
 
 Contributions should follow [CONTRIBUTING.md](CONTRIBUTING.md). Licensing has not yet been selected.

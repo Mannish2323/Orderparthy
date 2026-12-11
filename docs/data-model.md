@@ -1,6 +1,6 @@
 # Data model
 
-**Status: conceptual schema proposal.** Database technology, migrations and executable validation are not implemented. Field names below express requirements rather than a finalized API.
+**Status: conceptual business schema proposal.** Supabase Postgres has been selected and the repository contains an infrastructure health-probe migration. The business tables, merchant isolation policies and transactional validation described below are not yet implemented. Field names below express requirements rather than a finalized API.
 
 ## Record boundaries
 

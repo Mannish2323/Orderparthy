@@ -1,8 +1,18 @@
 # Orderparthy roadmap
 
-This is a proposed delivery sequence, not a delivery-date commitment. All implementation milestones below are pending. Documentation in this repository defines the intended behaviour; it does not establish that a feature is implemented or verified.
+This is a proposed delivery sequence, not a delivery-date commitment. Infrastructure progress is tracked separately below; all merchant-product milestones remain pending. Product documentation defines intended behaviour and does not establish that a feature is implemented or verified.
 
 The first release should complete one supported transaction cycle. Further channels and workflows have independent acceptance gates. The product vision remains broad business coverage.
+
+## 0. Infrastructure foundation
+
+- [x] Create the Orderparthy Supabase project in Mumbai.
+- [x] Add a versioned, read-only database health function with restricted execution grants.
+- [x] Implement the Node.js health endpoint, error handling and automated tests.
+- [x] Add a setup page and Vercel configuration for Mumbai.
+- [ ] Link Vercel to the GitHub repository and verify the deployed database connection.
+
+The deployment record is maintained in [infrastructure](docs/infrastructure.md). These steps do not complete merchant sign-in, workspace isolation or business workflows.
 
 ## 1. Confirm the first complete workflow
 

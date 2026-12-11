@@ -8,8 +8,8 @@ The repository exists at [Mannish2323/Orderparthy](https://github.com/Mannish232
 | Repository name | `Orderparthy` |
 | Current visibility | Public, as created by the owner |
 | Default branch | `main` |
-| Project status | Product planning and documentation |
-| Website | Leave unset until a real deployment exists |
+| Project status | Infrastructure foundation with product specification |
+| Website | Deployment details are tracked in [infrastructure](infrastructure.md) |
 | License | Not selected |
 
 ## About description
@@ -22,6 +22,6 @@ Business automation platform for WhatsApp, Instagram and Gmail: enquiries, order
 
 ## Repository contents
 
-The repository foundation consists of the README, roadmap, blueprint, architecture, data model, workflows, integration notes, acceptance criteria, contribution/security guidance and GitHub templates. Implementation progress is tracked in [the roadmap](../ROADMAP.md).
+The repository contains the README, roadmap, product specification, architecture, data model, workflows, integration notes, acceptance criteria, contribution/security guidance and GitHub templates. The infrastructure foundation adds a Node.js health endpoint, automated tests, a setup page, Vercel configuration and a Supabase health-probe migration. Implementation progress is tracked in [the roadmap](../ROADMAP.md).
 
-Do not add deployment badges, a production URL, credentials, customer data or claims of implemented integrations.
+Only link verified deployments and distinguish infrastructure readiness from merchant-product readiness. Never add credentials, customer data or claims of unimplemented business integrations.
