@@ -1,6 +1,6 @@
 # Repository metadata
 
-The repository exists at [Mannish2323/Orderparthy](https://github.com/Mannish2323/Orderparthy). The settings below were checked on 11 December 2026. The description and topics are prepared copy for the GitHub About panel; storing them here does not change repository settings.
+The repository exists at [Mannish2323/Orderparthy](https://github.com/Mannish2323/Orderparthy). The settings below, including the saved About description and topics, were checked on 11 December 2026. This document records the repository configuration at setup; future settings changes should be reflected here when relevant.
 
 | Setting | Prepared value |
 | --- | --- |
@@ -12,13 +12,13 @@ The repository exists at [Mannish2323/Orderparthy](https://github.com/Mannish232
 | Website | Leave unset until a real deployment exists |
 | License | Not selected |
 
-## Prepared About description
+## About description
 
 Business automation platform for WhatsApp, Instagram and Gmail: enquiries, orders, bookings, payments, billing, image understanding and owner dashboards. Product blueprint and development roadmap.
 
-## Suggested topics
+## Topics
 
-`business-automation`, `order-management`, `whatsapp`, `instagram`, `gmail`, `ai-assistant`, `crm`, `saas`, `payments`, `invoicing`, `image-analysis`
+`business-automation`, `order-management`, `whatsapp`, `instagram`, `gmail`, `ai-assistants`, `crm`, `saas`, `payments`, `invoicing`, `image-analysis`
 
 ## Repository contents
 

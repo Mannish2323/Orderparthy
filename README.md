@@ -66,7 +66,7 @@ One merchant can eventually combine supported workflows. Art is not restricted t
 | [Integrations](docs/integrations.md) | Channel, payment and billing dependencies with official references |
 | [Acceptance criteria](docs/acceptance-criteria.md) | Observable behaviour required before release |
 | [Roadmap](ROADMAP.md) | Sequenced implementation and validation milestones |
-| [Repository setup](docs/repository-settings.md) | Prepared GitHub About, topics and initial settings |
+| [Repository metadata](docs/repository-settings.md) | GitHub About, topics and initial repository settings |
 
 ## Current decisions
 
