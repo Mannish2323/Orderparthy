@@ -1,0 +1,96 @@
+# Orderparthy roadmap
+
+This is a proposed delivery sequence, not a delivery-date commitment. All implementation milestones below are pending. Documentation in this repository defines the intended behaviour; it does not establish that a feature is implemented or verified.
+
+The first release should complete one supported transaction cycle. Further channels and workflows have independent acceptance gates. The product vision remains broad business coverage.
+
+## 1. Confirm the first complete workflow
+
+- [ ] Observe real merchant work from enquiry through completion and after-sales.
+- [ ] Select the first pilot workflow and state its supported actions and exclusions.
+- [ ] Identify the authoritative sources for catalogue, prices, stock/calendar, collections and billing.
+- [ ] Define merchant/staff roles, customer approval evidence and exception ownership.
+- [ ] Select the initial channel and payment route using the [integration requirements](docs/integrations.md).
+- [ ] Record baseline administrative effort, corrections, missed handoffs and payment mismatches.
+- [ ] Choose an implementation stack and record the reasons and material tradeoffs.
+
+**Exit condition:** one scoped end-to-end workflow can be explained using agreed records, permissions, transitions and recovery paths.
+
+## 2. Build the owner workspace and reliable records
+
+- [ ] Create separate merchant workspaces and action-based staff permissions.
+- [ ] Implement customer records without unsafe cross-channel identity merging.
+- [ ] Build catalogue/service entry and merchant-approved import review.
+- [ ] Build the work listing, saved views, filters and next-action assignment.
+- [ ] Build the complete detail page: scope, customer/recipients, approvals, execution, money, documents and history.
+- [ ] Support manual phone and walk-in entries in the same workflow.
+- [ ] Represent unknown values separately from zero, unavailable or unpaid.
+- [ ] Preserve accepted versions and detect conflicting edits.
+
+**Exit condition:** an owner can manage the selected workflow with correct records and useful manual actions before conversational automation is introduced.
+
+## 3. Connect the first official channel
+
+- [ ] Implement merchant authorization and visible connection-readiness states.
+- [ ] Receive events through the correct merchant account mapping.
+- [ ] Handle duplicate events, retries and failed delivery without duplicate business effects.
+- [ ] Store conversations and enquiries without treating every question as an order.
+- [ ] Implement permitted replies, relevant consent/preferences and channel-specific restrictions.
+- [ ] Add human takeover and invalidate obsolete queued assistant replies.
+- [ ] Complete a test transaction with test data excluded from live reporting.
+
+**Exit condition:** customer requests and authorized responses work through the merchant's connected identity, with visible failures and recovery work.
+
+## 4. Complete money, documents and fulfilment
+
+- [ ] Implement exact amounts, units, currency and rounding rules.
+- [ ] Reserve the relevant stock or time capacity without over-allocation.
+- [ ] Link payment requests to the correct accepted agreement/version.
+- [ ] Verify provider events and reconcile duplicate, late and manually recorded payments.
+- [ ] Support the selected online/COD/cash collection modes with clear evidence and authority.
+- [ ] Separate customer collection, outstanding amount, refund and provider settlement.
+- [ ] Generate the appropriate supported document with a stable issuer/series identity.
+- [ ] Handle partial fulfilment, cancellation, adjustments and refund retries.
+- [ ] Complete fulfilment and after-sales with attributable records.
+
+**Exit condition:** the selected workflow completes from customer acceptance to operational completion and correct financial position, including representative exceptions.
+
+## 5. Add grounded assistance and image handling
+
+- [ ] Answer from merchant-approved information and current permitted records.
+- [ ] Collect only the missing details needed for the selected request.
+- [ ] Show the final summary and record the relevant confirmation.
+- [ ] Extract menu/catalogue values as drafts for merchant review.
+- [ ] Match product images to likely catalogue entries and confirm the exact variant.
+- [ ] Convert custom references into a brief for feasibility and quotation review.
+- [ ] Attach damage evidence to the relevant support case.
+- [ ] Keep screenshot extraction separate from payment verification.
+- [ ] Route ambiguity, unsupported requests and unavailable authority to assigned follow-up.
+
+**Exit condition:** assistance improves a working business workflow while preserving the same data, approval and financial controls.
+
+## 6. Run a measured paid pilot
+
+- [ ] Define the pilot scope, support coverage, agreed success criteria and commercial terms.
+- [ ] Measure activation, task completion, repeat use and the merchant's natural work cycle.
+- [ ] Compare administrative effort, corrections and handoffs with the baseline.
+- [ ] Record actual channel, AI, infrastructure, onboarding and recurring support costs.
+- [ ] Confirm reports reconcile to underlying records and distinguish merchant sales from platform revenue.
+- [ ] Test backup restoration, authorized export and merchant offboarding.
+- [ ] Resolve critical money, permission and merchant-isolation defects before release.
+- [ ] Evaluate paid continuation and contribution after attributable service costs.
+
+**Exit condition:** participating owners use the supported workflow with measurable value, manageable support and no known unresolved critical correctness defects. A small pilot does not establish perfect reliability or market-wide demand.
+
+## 7. Expand capabilities independently
+
+- [ ] Enable remaining channels after their own authorization and integration gates.
+- [ ] Complete quotation/custom-work and fixed-appointment tracks when not already covered.
+- [ ] Add category templates over implemented capabilities.
+- [ ] Test combined sale-and-service workflows explicitly.
+- [ ] Evaluate advanced projects, onsite service, wholesale credit, rentals and recurring services as separate capability work.
+- [ ] Expand locations, issuer rules, currencies or countries only after their data and operating requirements are supported.
+
+**Exit condition:** each advertised capability has implemented behaviour, evidence and a defined operating owner. Expansion does not rely on unrelated custom builds for every merchant.
+
+See [acceptance criteria](docs/acceptance-criteria.md) for the release evidence expected at each applicable stage.

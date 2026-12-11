@@ -1,0 +1,32 @@
+name: Feature or workflow proposal
+description: Propose a capability with a clear merchant outcome.
+title: "[Feature] "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Merchant or customer problem
+      description: Explain the current task and the difficulty observed.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Proposed outcome
+      description: Describe the behaviour and which workflows need it.
+    validations:
+      required: true
+  - type: textarea
+    id: rules
+    attributes:
+      label: Data, approvals and exceptions
+      description: State the source of truth, who can act, and what happens when information or capacity is missing.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence and validation
+      description: Explain how success will be checked. Mark assumptions and link primary sources where relevant.
+    validations:
+      required: true

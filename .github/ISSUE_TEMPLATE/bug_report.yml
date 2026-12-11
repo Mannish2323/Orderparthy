@@ -1,0 +1,47 @@
+name: Bug or specification defect
+description: Report incorrect behaviour, conflicting rules or missing evidence.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: "This repository is currently at the specification stage. Use synthetic examples and remove credentials and customer details."
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      options:
+        - Documentation
+        - Owner workspace
+        - Workflow and approvals
+        - Data and reporting
+        - Payments and billing
+        - Channel integration
+        - AI and image handling
+        - Implemented feature, when available
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: What is wrong?
+      description: Link the affected document, record definition or implemented behaviour.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduction or concrete example
+      description: Include starting state, action and result using fictional data.
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impact and supporting evidence
+      description: Identify affected users, money, permissions or commitments. Link official sources for provider rules.
