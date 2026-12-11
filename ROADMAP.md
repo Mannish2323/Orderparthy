@@ -12,7 +12,7 @@ The first release should complete one supported transaction cycle. Further chann
 - [x] Add a setup page and Vercel configuration for Mumbai.
 - [x] Create the Vercel project and configure production-only Supabase connection values.
 - [x] Deploy the backend and verify the live database connection.
-- [ ] Complete Vercel's GitHub identity verification, link the repository and verify automatic deployments.
+- [x] Complete Vercel's GitHub identity verification and link `Mannish2323/Orderparthy` to the existing project.
 
 The deployment record is maintained in [infrastructure](docs/infrastructure.md). These steps do not complete merchant sign-in, workspace isolation or business workflows.
 

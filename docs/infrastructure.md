@@ -90,10 +90,13 @@ Verified on 11 December 2026:
 | Public setup page | HTTP 200 |
 | Public health endpoint | HTTP 200, `status: ok`, `database: connected`, `Cache-Control: no-store` |
 | Environment scope | Both Supabase variables are production-only; the API key uses Vercel's sensitive variable type |
+| Browser connection check | The setup-page button displayed `Connected successfully` |
+| GitHub account connection | `Mannish2323` connected after owner-approved Vercel identity verification |
+| Repository connection | Existing Vercel project linked to `Mannish2323/Orderparthy`, verified in project settings and Vercel's Git deployment context |
 
-The first deployment was uploaded through Vercel's API using the nine runtime/config/test files from the recorded GitHub commit. Vercel's initial Git repository link failed because the account lacked a GitHub Login Connection. The owner approved connecting `Mannish2323`, and Vercel requested email identity verification. That verification and the repository link are still pending, so a push to GitHub does **not yet** automatically deploy this project. The running deployment and Supabase connection are already functional.
+The first deployment was uploaded through Vercel's API using the nine runtime/config/test files from the recorded GitHub commit. Vercel's initial Git repository link failed because the account lacked a GitHub Login Connection. The owner approved connecting `Mannish2323`, completed Vercel's email identity verification, and the account connection was added. The existing Vercel project is now linked to `Mannish2323/Orderparthy`; no duplicate project was created.
 
-After identity verification, connect `Mannish2323/Orderparthy` in this existing project's Git settings, use `main` for production, deploy from Git and verify the health endpoint again. Do not create a duplicate project. Until the Git link is complete, deployment changes require an explicit upload/deployment action. These checks are a point-in-time infrastructure result, not a product release or an availability guarantee.
+Updates can now use Vercel's connected Git workflow. The repository's `main` branch is the intended production branch. Check the [deployment history](https://vercel.com/manish63018-3859s-projects/orderparthy/deployments) for the source commit, target environment and build result, and check `/api/health` after a deployment that changes runtime behaviour or configuration. The initial upload above is retained here as setup evidence; later Git deployments have their own deployment IDs. These checks are a point-in-time infrastructure result, not a product release or an availability guarantee.
 
 ## Official implementation references
 
