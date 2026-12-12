@@ -1,3 +1,4 @@
+import {createOwnerControls} from './owner-controls.js';
 import {fetchJson,requestErrorText} from './workspace-request.js';
 import {createCatalogueIntelligence} from './catalogue-intelligence.js';
 import {createProductMedia} from './product-media.js';
@@ -47,6 +48,7 @@ Object.assign(labels,{invalid_catalogue_draft:'Review the catalogue fields and l
 Object.assign(labels,{media_conflict:'This photo slot is already used or retired. Refresh the library.',media_not_found:'Photo not found in your business.',media_group_limit:'This product group already has eight photo slots.',media_workspace_limit:'Your business has reached its 80-slot photo limit.',media_unavailable:'Photo access is temporarily unavailable.',media_upload_uncertain:'Upload not confirmed. Refresh the library before retrying the same slot.',media_cleanup_pending:'File removal is pending. Refresh and retry cleanup.',media_confirmation_required:'Confirm removal first.',invalid_photo:'The prepared file is not a supported JPEG.',photo_too_large:'The prepared photo exceeds 2 MB.'});
 Object.assign(labels,{ai_disabled:'Live AI is not enabled for this deployment.',ai_not_enabled:'This business is not approved for AI analysis.',ai_consent_required:'Confirm permission to share the selected photo.',ai_cooldown:'Wait at least 60 seconds between attempts.',ai_quota:'The workspace or platform AI allowance is exhausted.',ai_request_used:'This request was already reserved. Do not retry automatically.',ai_photo_unavailable:'The selected stored photo could not be read. The reserved attempt may count.',ai_budget_unavailable:'The AI provider has insufficient credits or budget. Ask the platform owner.',ai_provider_limited:'The AI provider has rate-limited this request. The reserved attempt may count.',invalid_ai_output:'AI returned an incomplete or unsupported suggestion. No catalogue fields changed.',ai_attempt_failed:'AI analysis was not confirmed. The reserved attempt may count. Check readiness before trying again.',ai_unavailable:'AI readiness is temporarily unavailable.'});
 Object.assign(labels,{invalid_request:'Review the request and try again.',origin_not_allowed:'This request was blocked. Reload the official Orderparthy page and sign in again.',json_required:'The request format was not accepted. Reload the page.',request_too_large:'This request is too large. Reduce the amount of data and try again.',access_denied:'Your account does not have access to this record or action.',workspace_required:'Create a business workspace before continuing.',unexpected_auth_response:'Sign-in could not be confirmed. Try again or contact the project owner.',request_timeout:'The request timed out. Check whether any changes were saved before retrying.',media_confirmation_required:'Confirm removal first.',unknown_action:'This screen may be outdated. Reload the page and try again.'});
+Object.assign(labels,{invalid_quantity_settings:'Check the physical stock, unit and quantity settings.',stock_reason_required:'Enter a reason for this physical stock adjustment.',stock_below_allocated:'Physical stock cannot be lower than reserved and committed stock.',selling_unit_locked:'The selling unit cannot change when stock or order history exists.',automation_limit_below_usage:'The automation limit cannot be below already allocated or used units.',automation_limit_reached:'The automation quantity allowance is exhausted.',quantity_out_of_range:'Quantity does not match the SKU minimum, maximum or step.',full_payment_required:'The current checkout requires full outstanding payment before work. COD and partial collection are not supported in this release.',reservation_expired:'The stock reservation has expired. Refresh the order before making another commitment.',invalid_knowledge:'Review business knowledge fields and their limits.',duplicate_knowledge_question:'Each question must be unique.',knowledge_incomplete:'Complete or remove unanswered entries before publishing.',invalid_automation_settings:'Only manual or assisted dry-run rules are supported.',automation_event_not_found:'This order event is not available in your workspace.'});
 function failure(code){const e=Error(Object.hasOwn(labels,code)?labels[code]:'Request failed. Please reload the page or try again.');e.code=code;return e;}
 async function request(action,payload={}){
  return fetchJson('/api/workspace',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',body:JSON.stringify({action,payload})},{makeError:failure,fallback:'workspace_unavailable',timeoutMs:22000});
@@ -136,6 +138,8 @@ async function navigate(name){
   if(name==='orders')return await list('orders');
   if(name==='customers')return await list('customers');
   if(name==='products')return await catalogueStudio.list();
+  if(name==='knowledge')return await ownerControls.knowledge();
+  if(name==='automation')return await ownerControls.automation();
   if(name==='settings')return settings();
  }catch(e){
   if(e.code!=='session_required'){
@@ -204,16 +208,30 @@ async function editProduct(p){
  const name=input('Product name',{required:true,maxLength:160,value:p?.name||''});
  const variant=input('Variant (optional)',{maxLength:120,value:p?.variant||'',placeholder:'Size / colour / pack'});
  const price=input('Unit price (INR)',{required:true,inputMode:'decimal',value:p?(p.unit_price_minor/100).toFixed(2):'',placeholder:'299.00'});
- const stock=input('Available stock',{type:'number',required:true,min:0,max:1000000,step:1,value:p?.available_stock??0},'Count only sellable stock not already allocated to accepted orders.');
+ const num=(label,value,min,max,hint='')=>input(label,{type:'number',required:true,min,max,step:1,value},hint);
+ const stock=num('Physical stock on hand',p?.on_hand_qty??p?.available_stock??0,0,Math.max(1000000,p?.on_hand_qty||0),'Includes currently reserved and committed stock.');
+ const unit=input('Selling unit',{required:true,maxLength:24,value:p?.selling_unit||'piece'},'Whole units only. An existing unit with stock or order history cannot change.');
+ const min=num('Minimum order quantity',p?.min_order_qty??1,1,1000),max=num('Maximum order quantity',p?.max_order_qty??1000,1,1000),step=num('Quantity step',p?.quantity_step??1,1,1000),threshold=num('Low stock threshold',p?.low_stock_threshold??5,0,1000000);
+ const cap=input('Automation allocation limit (optional)',{type:'number',min:0,max:1000000,step:1,value:p?.automation_limit??''},'Blank = no additional SKU cap; 0 = no automation allocation. Live automation remains disabled.');
+ const reason=input('Stock adjustment reason',{maxLength:300},'Required when changing existing physical stock.');
  const active=check('Product is available for new orders',false,p?.active??true);
- view.replaceChildren(heading(p?'Manage SKU':'Add standalone SKU','Each variant uses its own SKU. Existing order snapshots are preserved.',[...(p?[button('Inventory history',()=>run(()=>catalogueStudio.stockHistory(p)))]:[]),button('Product groups',()=>run(()=>catalogueStudio.list()))]),panel(form(async()=>{const amount=minor(val(price));if(amount<1)throw Error('Price must be greater than zero.');await cmd('product_save',{id,sku:val(sku),name:val(name),variant:val(variant),unit_price_minor:amount,available_stock:Number(val(stock)),active:active.el.checked,...(p?{version:p.version}:{})});await list('products');showNotice('Catalogue item saved.','success');},grid(sku.wrap,name.wrap),variant.wrap,grid(price.wrap,stock.wrap),active.wrap,node('div',{class:'actions'},submitButton('Save product'),button('Cancel',()=>run(()=>list('products')))))));
+ view.replaceChildren(heading(p?'Manage SKU':'Add standalone SKU','Physical inventory and order quantity rules.',[...(p?[button('Inventory history',()=>run(()=>catalogueStudio.stockHistory(p))),button('Quantity audit',()=>run(()=>quantityHistory(p)))]:[]),button('Product groups',()=>run(()=>catalogueStudio.list()))]),
+ ...(p?[panel(txt('h2','Current quantity balances'),detail([['Physical on hand',p.on_hand_qty],['Available',p.available_stock],['Reserved',p.reserved_qty],['Committed',p.committed_qty],['Units sold',p.units_sold],['Automation available',p.automation_available_qty]]))]:[]),
+ panel(form(async()=>{const amount=minor(val(price));if(amount<1)throw Error('Price must be greater than zero.');const physical=Number(val(stock));if(p&&physical!==p.on_hand_qty&&!val(reason))throw Error('Enter a reason for the stock change.');await cmd('product_save',{id,sku:val(sku),name:val(name),variant:val(variant),unit_price_minor:amount,on_hand_qty:physical,selling_unit:val(unit),min_order_qty:Number(val(min)),max_order_qty:Number(val(max)),quantity_step:Number(val(step)),low_stock_threshold:Number(val(threshold)),automation_limit:val(cap)===''?null:Number(val(cap)),stock_reason:val(reason),active:active.el.checked,...(p?{version:p.version}:{})});await list('products');showNotice('SKU and quantity settings saved.','success');},grid(sku.wrap,name.wrap),variant.wrap,grid(price.wrap,stock.wrap),unit.wrap,grid(min.wrap,max.wrap),grid(step.wrap,threshold.wrap),cap.wrap,...(p?[reason.wrap]:[]),active.wrap,node('div',{class:'actions'},submitButton('Save product'),button('Cancel',()=>run(()=>list('products')))))));
+}
+async function quantityHistory(p,offset=0){
+ const r=await cmd('quantity_history',{product_id:p.id,offset});
+ const prev=button('Previous',()=>run(()=>quantityHistory(p,Math.max(0,offset-50))));prev.disabled=offset===0;
+ const next=button('Next',()=>run(()=>quantityHistory(p,offset+50)));next.disabled=r.rows.length<=50;
+ view.replaceChildren(button('← Sellable SKUs',()=>run(()=>list('products')),'secondary back'),heading('Quantity audit',p.sku+' · '+p.name),
+ panel(r.rows.length?table(['Time','Event / reason','Physical','Reserved','Committed','Available'],r.rows.slice(0,50).map(x=>[dateTime(x.created_at),node('div',{},txt('strong',readable(x.kind)),txt('small',x.reason||'Not recorded')),x.after_on_hand_qty,x.after_reserved_qty,x.after_committed_qty,x.after_available_stock])):empty('No quantity events','Audit begins at migration or SKU creation.'),node('div',{class:'pager'},prev,next)));
 }
 async function newOrder(){
  markView('orders');const id=crypto.randomUUID(),items=new Map();let customer=null;
  const address=area('Delivery address',{maxLength:1500},'Required for local delivery or shipping.');
  const fulfilment=select('Fulfilment',['pickup','local_delivery','shipping'],'pickup');
  const source=select('Order source',['walk_in','phone','manual_chat','other'],'manual_chat');
- const payment=select('Agreed payment method',['cash','upi_manual','bank_transfer','cod'],'cash');
+ const payment=select('Agreed payment method',['cash','upi_manual','bank_transfer'],'cash');
  const due=input('Promised date (optional)',{type:'date'});
  const fee=input('Delivery fee (INR)',{value:'0',inputMode:'decimal',required:true});
  const notes=area('Order notes / instructions',{maxLength:2000});
@@ -235,7 +253,7 @@ async function newOrder(){
  function displayLines(){
   lineBox.replaceChildren();
   for(const p of items.values()){
-   const qty=input('Qty',{type:'number',min:1,max:Math.min(1000,p.available_stock),step:1,required:true,value:p.quantity});
+   const qty=input('Qty',{type:'number',min:p.min_order_qty??1,max:Math.min(p.max_order_qty??1000,p.available_stock),step:p.quantity_step??1,required:true,value:p.quantity});
    qty.el.addEventListener('input',()=>{p.quantity=Number(val(qty));refreshTotals();});
    lineBox.append(node('div',{class:'order-line'},node('div',{},txt('strong',p.name+' · '+p.sku),txt('small',(p.variant||'Standard')+' · '+money(p.unit_price_minor)+' / unit · '+p.available_stock+' available')),qty.wrap,button('Remove',()=>{items.delete(p.id);displayLines();refreshTotals();})));
   }
@@ -250,8 +268,8 @@ async function newOrder(){
  async function findProducts(offset=0){
   const r=await cmd('products',{q:val(pSearch),offset});
   productResults.replaceChildren(...r.rows.slice(0,50).map(p=>{
-   const add=button('Add',()=>{if(items.has(p.id)){showNotice('This SKU is already in the order. Change the quantity instead.');return;}if(items.size>=50){showNotice('This release supports up to 50 order lines.','error');return;}items.set(p.id,{...p,quantity:1});displayLines();});add.disabled=!p.active||p.available_stock<=0;
-   return node('div',{class:'pick-row'},node('div',{},txt('strong',p.name+' · '+p.sku),txt('small',(p.variant||'Standard')+' · '+money(p.unit_price_minor)+' · '+p.available_stock+' available'+(p.active?'':' · Inactive'))),add);
+   const add=button('Add',()=>{if(items.has(p.id)){showNotice('This SKU is already in the order. Change the quantity instead.');return;}if(items.size>=50){showNotice('This release supports up to 50 order lines.','error');return;}items.set(p.id,{...p,quantity:p.min_order_qty??1});displayLines();});add.disabled=!p.active||p.available_stock<(p.min_order_qty??1);
+   return node('div',{class:'pick-row'},node('div',{},txt('strong',p.name+' · '+p.sku),txt('small',(p.variant||'Standard')+' · '+money(p.unit_price_minor)+' · '+p.available_stock+' available · '+(p.selling_unit||'piece')+' · min '+(p.min_order_qty??1)+(p.active?'':' · Inactive'))),add);
   }),...(r.rows.length?[]:[txt('p','No products found. Add catalogue items first.','muted')]),pagerFor(offset,r.rows.length>50,findProducts));
  }
  for(const [f,find] of [[cSearch,findCustomers],[pSearch,findProducts]])f.el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();run(()=>find());}});
@@ -265,8 +283,8 @@ async function newOrder(){
   const lines=[...items.values()];
   const f=pickup?0:minor(val(fee));orderTotal(lines,f);
   const p={id,customer_id:customer.id,customer_version:customer.version,source:source.el.value,fulfilment:fulfilment.el.value,delivery_address:pickup?'':val(address),due_on:val(due),notes:val(notes),payment_preference:payment.el.value,delivery_fee_minor:f,confirmed:true,items:lines.map(x=>({product_id:x.id,version:x.version,unit_price_minor:x.unit_price_minor,quantity:x.quantity}))};
-  const result=await cmd('order_create',p);await orderDetail(result.id);showNotice(orderRef(result.order_number)+' accepted. Stock allocated and order saved.','success');
- },txt('h2','1. Customer'),node('div',{class:'toolbar'},cSearch.wrap,button('Search customers',()=>run(()=>findCustomers()))),customerResults,selected,node('hr',{class:'divider'}),txt('h2','2. Products'),node('div',{class:'toolbar'},pSearch.wrap,button('Search products',()=>run(()=>findProducts()))),productResults,lineBox,node('hr',{class:'divider'}),txt('h2','3. Fulfilment and payment'),grid(source.wrap,fulfilment.wrap),address.wrap,grid(payment.wrap,due.wrap),fee.wrap,notes.wrap,totals,confirmed.wrap,txt('p','The order will allocate stock immediately. Payment preference is not proof of collection. Taxes, discounts, online payment, and post-preparation cancellations are not supported in this release.','fine'),node('div',{class:'actions'},submitButton('Accept and save order'),button('Back to orders',()=>run(()=>list('orders')))));
+  const result=await cmd('order_create',p);await orderDetail(result.id);showNotice(orderRef(result.order_number)+' saved. Check the reservation deadline and collect the full balance.','success');
+ },txt('h2','1. Customer'),node('div',{class:'toolbar'},cSearch.wrap,button('Search customers',()=>run(()=>findCustomers()))),customerResults,selected,node('hr',{class:'divider'}),txt('h2','2. Products'),node('div',{class:'toolbar'},pSearch.wrap,button('Search products',()=>run(()=>findProducts()))),productResults,lineBox,node('hr',{class:'divider'}),txt('h2','3. Fulfilment and payment'),grid(source.wrap,fulfilment.wrap),address.wrap,grid(payment.wrap,due.wrap),fee.wrap,notes.wrap,totals,confirmed.wrap,txt('p','Stock is reserved for 15 minutes pending full payment. Only owner-recorded cash, UPI or bank transfer is supported; no COD or partial payment for new orders. The server releases expired unpaid holds when owner operations run. Payment preference is not proof of receipt.','fine'),node('div',{class:'actions'},submitButton('Accept and save order'),button('Back to orders',()=>run(()=>list('orders')))));
  view.replaceChildren(heading('New order','Create a confirmed manual order using approved catalogue prices.'),panel(orderForm));
  fulfilmentChanged();displayLines();
  await Promise.all([findCustomers(),findProducts()]);
@@ -285,23 +303,23 @@ async function orderDetail(id){
  const collect=[];
  if(o.status!=='cancelled'&&o.received_minor<o.total_minor){
   const payId=crypto.randomUUID();
-  const amount=input('Received amount (INR)',{required:true,inputMode:'decimal',placeholder:((o.total_minor-o.received_minor)/100).toFixed(2)});
+  const amount=o.total_minor-o.received_minor;
   const method=select('Actual collection method',['cash','upi_manual','bank_transfer'],o.payment_preference==='upi_manual'?'upi_manual':o.payment_preference==='bank_transfer'?'bank_transfer':'cash');
   const ref=input('Transaction / collection reference',{maxLength:160},'Required for UPI and bank transfer. Do not record a screenshot as proof.');
   const confirm=check('I confirm the amount was actually collected and I have checked the relevant cash or transaction record.',true);
   const updateRef=()=>{ref.el.required=method.el.value!=='cash';};method.el.addEventListener('change',updateRef);updateRef();
-  collect.push(panel(txt('h2','Record collection'),txt('p','Outstanding: '+money(o.total_minor-o.received_minor)+'. Manual owner confirmation only.','muted'),
-  form(async()=>{const a=minor(val(amount));if(a<=0||a>o.total_minor-o.received_minor)throw Error('Enter a positive amount up to the outstanding balance.');await cmd('collection_add',{id:payId,order_id:id,amount_minor:a,method:method.el.value,reference:val(ref),confirmed:confirm.el.checked});await orderDetail(id);showNotice('Collection recorded.','success');},grid(amount.wrap,method.wrap),ref.wrap,confirm.wrap,submitButton('Save collection'))));
+  collect.push(panel(txt('h2','Record collection'),txt('p','Full outstanding balance: '+money(amount)+'. Manual owner confirmation only; not gateway verified.','muted'),
+  form(async()=>{await cmd('collection_add',{id:payId,order_id:id,amount_minor:amount,method:method.el.value,reference:val(ref),confirmed:confirm.el.checked});await orderDetail(id);showNotice('Collection recorded.','success');},method.wrap,ref.wrap,confirm.wrap,submitButton('Record full collection'))));
  }
  const events=d.events.map(e=>node('li',{},txt('strong',readable(e.action)),txt('p',e.action==='collection_recorded'?money(e.details.amount_minor)+' · Owner confirmed':e.action==='status_changed'?readable(e.details.from)+' → '+readable(e.details.to)+(e.details.reason?' · '+e.details.reason:''):'Order accepted by owner','muted'),node('time',{dateTime:e.created_at},dateTime(e.created_at))));
  view.replaceChildren(button('← All orders',()=>run(()=>list('orders')),'secondary back'),
  heading(orderRef(o.order_number),'Accepted '+dateTime(o.created_at)+' · '+readable(o.source),statusActions),
- panel(node('div',{class:'heading'},node('div',{},txt('p','WORK STATUS','eyebrow'),status(o)),txt('strong',nextAction(o))),node('hr',{class:'divider'}),detail([['Customer',o.customer_name],['Phone',o.customer_phone],['Email',o.customer_email],['Fulfilment',readable(o.fulfilment)],['Promised date',o.due_on],['Delivery address',o.fulfilment==='pickup'?'Pickup':o.delivery_address],['Payment preference',readable(o.payment_preference)],['Notes',o.notes]])),
- panel(txt('h2','Order items'),table(['Product / SKU','Variant','Quantity','Unit price','Line total'],d.items.map(i=>[node('div',{},txt('strong',i.name),txt('small',i.sku)),i.variant||'—',i.quantity,money(i.unit_price_minor),money(i.line_total_minor)])),node('hr',{class:'divider'}),detail([['Items subtotal',money(o.items_total_minor)],['Delivery fee',money(o.delivery_fee_minor)],['Original order total',money(o.total_minor)],['Owner-recorded collections',money(o.received_minor)],['Outstanding amount',o.status==='cancelled'?'No amount due':money(o.total_minor-o.received_minor)],['Collection status',paymentState(o)]])),
+ panel(node('div',{class:'heading'},node('div',{},txt('p','WORK STATUS','eyebrow'),status(o)),txt('strong',nextAction(o))),node('hr',{class:'divider'}),detail([['Customer',o.customer_name],['Phone',o.customer_phone],['Email',o.customer_email],['Fulfilment',readable(o.fulfilment)],['Promised date',o.due_on],['Delivery address',o.fulfilment==='pickup'?'Pickup':o.delivery_address],['Payment preference',readable(o.payment_preference)],['Inventory state',readable(o.inventory_state)],['Unpaid reservation expires',o.reservation_expires_at?dateTime(o.reservation_expires_at):'No active deadline'],['Notes',o.notes]])),
+ panel(txt('h2','Order items'),table(['Product / SKU','Variant','Quantity','Unit price','Line total'],d.items.map(i=>[node('div',{},txt('strong',i.name),txt('small',i.sku)),i.variant||'—',i.quantity+' '+(i.selling_unit||'piece'),money(i.unit_price_minor),money(i.line_total_minor)])),node('hr',{class:'divider'}),detail([['Items subtotal',money(o.items_total_minor)],['Delivery fee',money(o.delivery_fee_minor)],['Original order total',money(o.total_minor)],['Owner-recorded collections',money(o.received_minor)],['Outstanding amount',o.status==='cancelled'?'No amount due':money(o.total_minor-o.received_minor)],['Collection status',paymentState(o)]])),
  ...collect,...cancellation,
  panel(txt('h2','Collection history'),d.collections.length?table(['Recorded at','Amount','Method','Reference','Evidence'],d.collections.map(p=>[dateTime(p.created_at),money(p.amount_minor),readable(p.method),p.reference||'—','Owner confirmed'])):empty('No collections recorded','The selected payment method is not evidence of receipt.')),
  panel(txt('h2','Activity history'),node('ol',{class:'timeline'},events)),
- panel(txt('h2','Documents and after-sales'),txt('p','This is an operational order record, not a tax invoice. Billing, returns, refunds, reviews and courier tracking are planned. Completed work may still have an outstanding balance.','muted')));
+ panel(txt('h2','Documents and after-sales'),txt('p','This is an operational order record, not a tax invoice. Billing, returns, refunds, reviews and courier tracking are planned. Legacy records may differ. New orders require full collection before work.','muted')));
 }
 function settings(){
  view.replaceChildren(heading('Settings','Workspace identity and current feature availability.'),panel(txt('h2','Business profile'),detail([['Business name',workspace.name],['Owner name',workspace.owner_name],['Category',workspace.category],['Currency',workspace.currency],['Timezone',workspace.timezone],['Access','Owner only']]),txt('p','Business-profile editing, multiple locations and staff invitations are not yet available.','fine')),
@@ -309,6 +327,7 @@ function settings(){
 }
 const mediaStudio=createProductMedia({node,txt,button,heading,panel,form,submitButton,empty,input,check,val,dateTime,showNotice,cmd,run,markView,view,requestMedia,openGroup:id=>catalogueStudio.open(id)});
 const intelligenceStudio=createCatalogueIntelligence({node,txt,button,heading,panel,form,submitButton,empty,check,select,detail,showNotice,cmd,run,markView,view,requestAi,openGroup:id=>catalogueStudio.open(id),openPhotos:id=>mediaStudio.open(id),editDraft:(data,ai)=>catalogueStudio.editDraft(data,ai)});
+const ownerControls=createOwnerControls({node,txt,button,primary,heading,panel,form,submitButton,empty,input,area,select,check,val,table,detail,dateTime,showNotice,cmd,run,markView,view,orderRef,readable});
 const catalogueStudio=createCatalogueStudio({node,txt,button,primary,heading,panel,form,submitButton,empty,input,area,select,check,val,grid,detail,table,money,dateTime,showNotice,cmd,run,markView,view,listSKUs:()=>list('products'),editSKU:editProduct,openPhotos:id=>mediaStudio.open(id),openIntelligence:id=>intelligenceStudio.open(id)});
 $('navigation').addEventListener('click',e=>{const b=e.target.closest('button[data-view]');if(b)run(()=>navigate(b.dataset.view));});
 $('logout').addEventListener('click',()=>run(signout));

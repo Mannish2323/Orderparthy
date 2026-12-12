@@ -23,3 +23,7 @@ One workspace and owner per account, INR, integer product quantity, fixed catalo
 ## Catalogue Studio extension
 
 The [advanced catalogue slice](catalogue-studio.md) adds owner-approved product group drafts, metadata revisions, new variant SKUs and stock history. Existing product and order operations remain compatible. Images and AI imports are not enabled.
+
+## Current quantity contract (supersedes older collection/stock descriptions)
+
+The already-applied quantity-controls migration has been restored to repository history. New fixed-price orders reserve physical stock for 15 minutes and require full outstanding owner-recorded collection before preparation; new COD and partial collections are not accepted by the current backend. Holds expire on subsequent owner operations, not via a background scheduler. Physical, reserved, committed, available, sold and automation-allowance quantities are separate. Existing order snapshots are not rewritten. Configurable payment policies and provider reconciliation are later phases.

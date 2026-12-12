@@ -133,3 +133,7 @@ See [Private product photos](docs/product-media.md).
 - [x] Durable pilot allowlist and usage-attempt controls.
 - [ ] Configure approved Gateway budget and pilot activation, verify actual model request and end-to-end flow.
 - [ ] Field-level provenance, multiple photo analysis, reviewed bulk import, knowledge base and customer image matching.
+
+## Master pending-phase register
+
+[All remaining work and exit gates](docs/master-development-register.md). The current increment starts platform control, versioned business knowledge and transactional automation-event previews. It does not complete live automation, authentication, or commercial readiness.

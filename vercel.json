@@ -13,7 +13,7 @@
       "excludeFiles": "{test,docs,supabase}/**"
     },
     "api/workspace.js": {
-      "maxDuration": 15,
+      "maxDuration": 30,
       "excludeFiles": "{test,docs,supabase}/**"
     },
     "api/media.js": {
@@ -46,6 +46,12 @@
           "value": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
         }
       ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/admin",
+      "destination": "/admin.html"
     }
   ]
 }

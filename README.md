@@ -99,3 +99,7 @@ Catalogue Studio includes an owner-only photo library. See [scope and release ga
 ## Catalogue Intelligence
 
 [Owner review and restricted AI pilot](docs/catalogue-intelligence.md): rule-based readiness and an opt-in AI photo suggestion workflow. Live inference remains disabled until pilot activation and spending/privacy gates are approved.
+
+## Platform control and automation foundation
+
+See [master development register](docs/master-development-register.md) and [platform control](docs/platform-control.md). The separate `/admin` workspace requires a manually provisioned founder role and verified MFA session. Owner knowledge publication and order-event dry runs are available; external execution is disabled.
