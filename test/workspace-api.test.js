@@ -79,3 +79,38 @@ test('catalogue uses the same authenticated RPC and safe publication errors',asy
  const response=await handler(req('catalogue_publish',{id:'group',expected_version:2,confirmed:true},{cookie:'__Host-op_access=access.test'}));
  assert.equal(response.status,409);assert.deepEqual(await response.json(),{error:'catalogue_variant_incomplete'});
 });
+
+test('quantity reads, expiry and adjustments require the owner session and preserve retry fields',async()=>{
+ const commands=[
+  ['quantity_history',{product_id:'sku-id',offset:50}],
+  ['inventory_expire',{}],
+  ['inventory_adjust',{id:'retry-id',product_id:'sku-id',version:7,delta:-2,reason:'Damaged stock inspected'}],
+ ];
+ for(const [action,payload] of commands){
+  let calls=0;
+  const handler=createWorkspaceHandler({env,fetchImpl:async(url,init)=>{
+   calls++;
+   assert.equal(url.pathname,'/rest/v1/rpc/orderparthy_owner_command');
+   assert.equal(init.headers.Authorization,'Bearer access.test');
+   assert.deepEqual(JSON.parse(init.body),{a:action,p:payload});
+   return stub(200,{ok:true});
+  }});
+  assert.equal((await handler(req(action,payload))).status,401);
+  assert.equal(calls,0);
+  assert.equal((await handler(req(action,payload,{cookie:'__Host-op_access=access.test'}))).status,200);
+  assert.equal(calls,1);
+ }
+});
+
+test('quantity and payment conflicts expose only the approved error code',async()=>{
+ for(const message of ['quantity_out_of_range','automation_limit_reached','stock_below_allocated','full_payment_required','reservation_expired','stock_adjustment_conflict']){
+  const handler=createWorkspaceHandler({env,fetchImpl:async()=>stub(400,{code:'22023',message,details:'private customer and SQL details',hint:'private provider hint'})});
+  const response=await handler(req('order_create',{}, {cookie:'__Host-op_access=access.test'}));
+  assert.equal(response.status,409);
+  assert.deepEqual(await response.json(),{error:message});
+ }
+ const handler=createWorkspaceHandler({env,fetchImpl:async()=>stub(400,{code:'23514',message:'secret constraint details',details:'private row'})});
+ const response=await handler(req('inventory_adjust',{}, {cookie:'__Host-op_access=access.test'}));
+ assert.equal(response.status,400);
+ assert.deepEqual(await response.json(),{error:'invalid_business_data'});
+});
