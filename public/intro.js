@@ -1,6 +1,6 @@
-// The actual uploaded logo clip, compressed and stripped of audio for the web.
+// The actual uploaded logo clip, remuxed without video re-encoding and stripped of audio for the web.
 // Fail open: no animation can block normal workspace use.
-export const INTRO_SEEN_KEY='orderparthy.brand-intro.v1';
+export const INTRO_SEEN_KEY='orderparthy.brand-intro.v2';
 export function canAutoShow({seen=false,reducedMotion=false,saveData=false,effectiveType='',hidden=false}={}){
  return !seen&&!reducedMotion&&!saveData&&!hidden&&!['slow-2g','2g'].includes(effectiveType);
 }
@@ -34,8 +34,8 @@ export function mountIntro({dialog,video,skip,replay,storage,document:doc,motion
    video.muted=true;
    video.defaultMuted=true;
    video.src=video.dataset.src;
-   state.startTimer=timers.setTimeout(()=>close(state),1600);
-   state.endTimer=timers.setTimeout(()=>close(state),7600);
+   state.startTimer=timers.setTimeout(()=>close(state),2500);
+   state.endTimer=timers.setTimeout(()=>close(state),9000);
    Promise.resolve(video.play()).catch(()=>close(state));
    return true;
   }catch{close(state);return false;}
