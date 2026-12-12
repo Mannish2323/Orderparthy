@@ -2,6 +2,8 @@
 
 This branch extends the existing Node 24, Supabase and Vercel workspace. Production activation is separate. An empty installation starts in manual mode with no founder grants, channel consent, external credentials or AI budget. The older order event previews remain available from **Automation → Activity**.
 
+The protected pilot preview shares the live site’s prelaunch database. Use synthetic data only. See [the shared pilot limits](infrastructure.md#environment-variables) before deploying or testing.
+
 ## Try it safely
 
 1. Install Node 24 and use `npm ci --ignore-scripts`, `npm run build` and `npm test`. Sharp needs the optional native binaries for the target platform.

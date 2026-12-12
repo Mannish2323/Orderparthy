@@ -46,9 +46,13 @@ This proves network, API-key and database-function connectivity at the moment of
 | `SUPABASE_URL` | Exact HTTPS project API origin | Production |
 | `SUPABASE_PUBLISHABLE_KEY` | Enabled modern `sb_publishable_...` key | Production |
 
-The URL and key belong in Vercel environment configuration. The code does not need a database password, secret API key or legacy `service_role` key. A modern publishable key is passed as `apikey`, not as a Bearer JWT. Credentials and configured values must not be committed to GitHub or embedded in the setup page.
+The URL and key belong in Vercel environment configuration. The production health RPC needs no database password, secret API key or legacy `service_role` key. A modern publishable key is passed as `apikey`, not as a Bearer JWT. Credentials and configured values must not be committed to GitHub or embedded in the setup page.
 
-Preview and local development are intentionally unconfigured until they have a separate non-production database. An unconfigured preview can build and serve the page while its health endpoint returns 503. Never give a pull-request deployment production customer-data access. Use `.env.example` as the template for a gitignored `.env.local` containing your own development values.
+The protected `feature/automation-engine` pilot shares the prelaunch Supabase project with the live site. Its accounts, storage, orders and inventory are shared. Use synthetic data only. No other preview or local environment should receive these credentials. Before accepting real customers, move the pilot to an isolated project, revoke the shared worker login and retire deployments carrying that login. An unconfigured preview returns 503 from the health endpoint.
+
+On a preview with `OP_ENGINE_DATABASE_URL`, the probe also verifies the TLS worker connection, transaction role, empty workspace scope and job read permission. It returns `worker: connected` on success. A worker failure returns HTTP 503 even if the Data API connects. The check never selects a merchant or runs a job. The production probe remains unchanged. See the [worker setup](automation.md#database-and-process-configuration).
+
+Use `.env.example` as the template for a gitignored `.env.local` containing your own development values.
 
 The initial validator accepts standard `https://<project>.supabase.co` origins only. A future custom Supabase domain needs an explicit validator change and appropriate tests.
 

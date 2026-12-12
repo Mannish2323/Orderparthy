@@ -1,7 +1,9 @@
 # Orderparthy — pending kaam aur launch flow
 
 **12 December 2026 · Pilot code `3d8f260`**
-Local build, 87 Node tests aur PostgreSQL integration checks pass hue. Provider responses simulated the. Real customer message, live payment aur production deployment verify karna baaki hai.
+Local build, 90 Node tests aur PostgreSQL integration checks pass hue. Provider responses simulated the. Real customer message, live payment aur production deployment verify karna baaki hai.
+
+**P0 · 12 December 2026** — Protected feature preview aur live site ab ek hi prelaunch Supabase project use karte hain. Sabhi 9 migrations lag gayi hain. Local fresh install, upgrade, backup restore aur owner isolation pass hue. Preview mein sirf synthetic data use karo. Test accounts aur orders live site ke database mein bhi rahenge. Live providers band rakho. Real customers se pehle [preview ko isolate karo aur shared worker access hatao](infrastructure.md#environment-variables).
 
 **Pehla target** — Staging par ek test business, ek WhatsApp test number aur ek SKU ke saath enquiry se paid order aur delivery tak ka flow complete karo. Pehle AI assisted mode mein owner har proposal review kare. Successful checks ke baad selected rules ko automatic mode mein chalao.
 
@@ -9,7 +11,7 @@ Local build, 87 Node tests aur PostgreSQL integration checks pass hue. Provider 
 
 | Step | Pending kaam | Pehle kya chahiye | Complete kab maanenge |
 | --- | --- | --- | --- |
-| 01 · Staging | Alag Supabase project aur staging deployment banao. Migration history compare karke sirf missing migrations lagao. Server par limited worker login aur TLS configure karo. | Branch ka reviewed build | Fresh install, upgrade aur backup restore pass hon. Owner A ko owner B ka data na dikhe. |
+| 01 · Staging | Prelaunch pilot ke liye protected preview ki Data API aur worker connectivity check karo. Real rollout se pehle alag staging project mein migrate karke checks repeat karo. | Branch ka reviewed build | Fresh install, upgrade aur backup restore pass hon. Owner A ko owner B ka data na dikhe. |
 | 02 · Login aur founder | SMTP, email confirmation, password reset, MFA recovery aur verified founder assignment complete karo. | 01 | Normal account aur expired session ko admin access na mile. Verified founder real TOTP ke saath sign in, sign out aur access revoke kar sake. |
 | 03 · Business setup | Test catalogue, SKU price, stock, automation cap, hours, FAQ, shipping, photo aur permissions configure karo. | 02 | Draft answer customer ko na mile. Approved FAQ, actual stock aur correct price test mein dikhein. Private photo upload, matching aur removal verify ho. |
 | 04 · Worker aur approvals | Ek scheduler chalao. Queue delay, failed jobs, uncertain sends aur last successful run ke alerts lagao. | 01–03 | Worker restart, retry, approval, rejection, emergency stop aur human takeover mein duplicate action na ho. |
