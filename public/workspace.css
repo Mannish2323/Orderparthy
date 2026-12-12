@@ -23,3 +23,10 @@
 .photo-preview p{font-size:13px;margin:0}
 .field input[type=file]{padding:9px;font-size:14px}
 .field input[type=file]::file-selector-button{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:6px;padding:8px;margin-right:8px;cursor:pointer}
+/* Quantity states reuse the workspace palette; counts keep their selling unit. */
+.stock-badges{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+.stock-badges .pill{white-space:normal}
+.inventory-note{margin:16px 0;padding:12px 14px;border-left:3px solid var(--primary);background:var(--soft);border-radius:0 8px 8px 0;font-size:13px;color:var(--muted)}
+.payment-amount{display:grid;gap:4px;padding:17px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.payment-amount small{color:var(--muted);font-size:12px}.payment-amount strong{font-size:26px;font-variant-numeric:tabular-nums}
+.field input[readonly]{background:var(--bg);color:var(--muted)}

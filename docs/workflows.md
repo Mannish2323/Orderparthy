@@ -23,13 +23,13 @@ Food preparation can begin with explicit owner acceptance and a kitchen queue. A
 
 ## Custom quotation and work
 
-Collect a brief/reference, obtain merchant feasibility and capacity confirmation, issue a versioned quote, capture acceptance of that exact version, collect any agreed advance, assign work, share proofs, follow the agreed revision process, obtain final approval and complete balance/delivery obligations.
+Collect a brief/reference, obtain merchant feasibility and capacity confirmation, issue a versioned quote, capture acceptance of that exact version, collect the full payment before execution, assign work, share proofs, follow the agreed revision process, obtain final approval and complete delivery obligations.
 
 A reference image can help draft requirements. It cannot establish material, feasibility, price or delivery date. Scope changes create a proposed revision; the original agreement and completed work remain intact.
 
 ## Fixed appointment
 
-Select service/duration and required staff/resources, check availability, hold the slot temporarily, confirm details and terms, apply any acceptance/deposit prerequisite, then confirm the booking. Support reminders, rescheduling, absence, no-show and completion rules.
+Select service/duration and required staff/resources, check availability, hold the slot temporarily, confirm details and terms, apply acceptance and full-payment prerequisites, then confirm the booking. Support reminders, rescheduling, absence, no-show and completion rules.
 
 Detect interval conflicts and capacity limits. Complex technician dispatch, rentals and recurring entitlements require dedicated capabilities. A category label cannot substitute for those rules.
 

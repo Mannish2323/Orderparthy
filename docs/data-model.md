@@ -1,6 +1,6 @@
 # Data model
 
-**Status: conceptual business schema proposal.** Supabase Postgres has been selected and the repository contains an infrastructure health-probe migration. The business tables, merchant isolation policies and transactional validation described below are not yet implemented. Field names below express requirements rather than a finalized API.
+**Status: broader schema proposal with an implemented owner-product slice.** The migrations implement merchant workspaces, customers, SKUs, orders, collections, catalogue revisions, media metadata and inventory history with owner isolation. The broader workflow records below remain design requirements. See [product quantity](product-quantity.md#database-and-api) for the implemented stock schema, command contract and legacy upgrade behavior.
 
 ## Record boundaries
 
@@ -46,11 +46,13 @@ Separate event timestamps from effective business dates where required. Report p
 | Agreement | Awaiting acceptance, accepted, change pending, partly completed, completed, cancelled |
 | Execution | Preparing, assigned, in progress, ready, shipped, collected, completed |
 | Payment request | Created, pending, succeeded, failed, expired |
-| Collection | Unpaid, partly paid, paid, verification pending, refund/credit position |
+| Collection | Unpaid, paid, legacy part-paid history, verification pending, refund/credit position |
 | Refund | Requested, approved, submitted, completed, failed |
 | Issue | Open, assigned, waiting, resolved, reopened |
 
 Implement transitions with evidence and permissions. A failed payment attempt cannot erase a successful collection. Delivered work may still have outstanding money; cancelled work may still have a pending refund.
+
+The current owner-product workflow requires full collection before preparation and excludes new partial/COD workflows. Historical partial and unpaid fulfilled orders remain intact for reconciliation. Inventory independently tracks reserved, committed, fulfilled and released states; financial history does not imply physical stock returned.
 
 ## Integrity and reporting
 
