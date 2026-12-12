@@ -1,3 +1,4 @@
+import {createProductMedia} from './product-media.js';
 import {createCatalogueStudio} from './catalogue-studio.js';
 import {money,minor,orderRef,readable,nextStage,nextAction,orderTotal} from './workspace-core.js';
 
@@ -41,6 +42,7 @@ const dateTime=v=>v?new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyl
 const paymentState=o=>o.status==='cancelled'?'Cancelled':o.received_minor===o.total_minor?'Paid (owner recorded)':o.received_minor>0?'Partially collected':'Unpaid';
 const lookupError=e=>labels[e.code]||e.message||'Request failed.';
 Object.assign(labels,{invalid_catalogue_draft:'Review the catalogue fields and limits.',duplicate_catalogue_field:'A field label or FAQ is duplicated.',duplicate_catalogue_variant:'A proposed SKU is duplicated.',catalogue_variant_limit:'Use at most 20 new SKUs per draft and 50 per group.',catalogue_not_found:'Product group or revision not found.',catalogue_category_required:'Add a category before publishing.',catalogue_variants_required:'Add a sellable SKU before publishing.',catalogue_variant_incomplete:'Enter a unique SKU, positive price and known stock for each new variant.'});
+Object.assign(labels,{media_conflict:'This photo slot is already used or retired. Refresh the library.',media_not_found:'Photo not found in your business.',media_group_limit:'This product group already has eight photo slots.',media_workspace_limit:'Your business has reached its 80-slot photo limit.',media_unavailable:'Photo access is temporarily unavailable.',media_upload_uncertain:'Upload not confirmed. Refresh the library before retrying the same slot.',media_cleanup_pending:'File removal is pending. Refresh and retry cleanup.',media_confirmation_required:'Confirm removal first.',invalid_photo:'The prepared file is not a supported JPEG.',photo_too_large:'The prepared photo exceeds 2 MB.'});
 function failure(code){const e=Error(labels[code]||'Request failed.');e.code=code;return e;}
 async function request(action,payload={}){
  const r=await fetch('/api/workspace',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',body:JSON.stringify({action,payload})});
@@ -51,6 +53,16 @@ async function request(action,payload={}){
 async function cmd(action,payload={}){
  try{return (await request(action,payload)).data;}
  catch(e){if(e.code!=='session_required')throw e;if(!refreshInFlight)refreshInFlight=request('refresh').finally(()=>{refreshInFlight=null;});await refreshInFlight;return (await request(action,payload)).data;}
+}
+async function requestMedia(action,id,blob){
+ const attempt=async()=>{
+  const r=await fetch('/api/media?action='+encodeURIComponent(action)+'&id='+encodeURIComponent(id),{method:'POST',credentials:'same-origin',cache:'no-store',headers:blob?{'Content-Type':'image/jpeg'}:{},body:blob});
+  let data;try{data=await r.json();}catch{throw failure('media_unavailable');}
+  if(!r.ok)throw failure(data.error||'media_unavailable');
+  return data;
+ };
+ try{return await attempt();}
+ catch(e){if(e.code!=='session_required')throw e;if(!refreshInFlight)refreshInFlight=request('refresh').finally(()=>{refreshInFlight=null;});await refreshInFlight;return attempt();}
 }
 async function run(fn,{quiet=false}={}){
  if(busy)return;
@@ -272,7 +284,8 @@ function settings(){
  view.replaceChildren(heading('Settings','Workspace identity and current feature availability.'),panel(txt('h2','Business profile'),detail([['Business name',workspace.name],['Owner name',workspace.owner_name],['Category',workspace.category],['Currency',workspace.currency],['Timezone',workspace.timezone],['Access','Owner only']]),txt('p','Business-profile editing, multiple locations and staff invitations are not yet available.','fine')),
  panel(txt('h2','Connections'),...['WhatsApp','Instagram','Gmail','AI / image analysis','Online payment gateway','Billing and invoicing'].map(name=>node('div',{class:'pick-row'},txt('strong',name),txt('span','Not connected','pill')))),panel(txt('h2','Infrastructure'),txt('p','See current Vercel and Supabase connectivity separately.','muted'),node('a',{href:'/status.html'},'Open system status')));
 }
-const catalogueStudio=createCatalogueStudio({node,txt,button,primary,heading,panel,form,submitButton,empty,input,area,select,check,val,grid,detail,table,money,dateTime,showNotice,cmd,run,markView,view,listSKUs:()=>list('products'),editSKU:editProduct});
+const mediaStudio=createProductMedia({node,txt,button,heading,panel,form,submitButton,empty,input,check,val,dateTime,showNotice,cmd,run,markView,view,requestMedia,openGroup:id=>catalogueStudio.open(id)});
+const catalogueStudio=createCatalogueStudio({node,txt,button,primary,heading,panel,form,submitButton,empty,input,area,select,check,val,grid,detail,table,money,dateTime,showNotice,cmd,run,markView,view,listSKUs:()=>list('products'),editSKU:editProduct,openPhotos:id=>mediaStudio.open(id)});
 $('navigation').addEventListener('click',e=>{const b=e.target.closest('button[data-view]');if(b)run(()=>navigate(b.dataset.view));});
 $('logout').addEventListener('click',()=>run(signout));
 // Confirmation redirects may contain provider fragments. Do not persist or forward them.

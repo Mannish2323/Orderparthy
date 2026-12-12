@@ -91,3 +91,7 @@ Contributions should follow [CONTRIBUTING.md](CONTRIBUTING.md). Licensing has no
 ## Catalogue Studio
 
 The owner-reviewed [Catalogue Studio](docs/catalogue-studio.md) adds product groups, draft/revision publication, flexible specifications, FAQs, variant SKUs and stock balance history. AI and media imports remain planned.
+
+## Private product photos
+
+Catalogue Studio includes an owner-only photo library. See [scope and release gates](docs/product-media.md). AI image analysis is not enabled.

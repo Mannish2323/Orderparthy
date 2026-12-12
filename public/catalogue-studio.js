@@ -1,6 +1,6 @@
 import {TEMPLATES,suggestedFields,draftPayload,publishIssues} from './catalogue-core.js';
 export function createCatalogueStudio(h){
- const {node,txt,button,primary,heading,panel,form,submitButton,empty,input,area,select,check,val,grid,detail,table,money,dateTime,showNotice,cmd,run,markView,view,listSKUs,editSKU}=h;
+ const {node,txt,button,primary,heading,panel,form,submitButton,empty,input,area,select,check,val,grid,detail,table,money,dateTime,showNotice,cmd,run,markView,view,listSKUs,editSKU,openPhotos}=h;
  const groupLabel=g=>g.published_revision==null?'Draft only':g.draft?'Changes pending':'Published';
  const fmt=v=>v==null||v===''?'Unknown / not provided':v;
  const badge=(label,kind='')=>txt('span',label,'pill '+kind);
@@ -34,14 +34,14 @@ export function createCatalogueStudio(h){
     String(g.variant_count)+' live · '+g.draft_variant_count+' proposed',dateTime(g.updated_at),button('Open',()=>run(()=>open(g.id)))
    ])):empty('No matching product groups','Create a draft using a product name. Existing standalone SKUs are available in Manage all SKUs.',primary('Create draft',()=>run(()=>editDraft()))),
    pager(offset,25,data.rows.length>25,next=>list({q,filter,offset:next}))),
-   panel(txt('h2','AI import readiness'),txt('p','This release supports manual preparation, category field suggestions and verified publication. Image/video uploads, AI extraction, bulk imports and customer image matching are not enabled yet.','muted')));
+   panel(txt('h2','AI import readiness'),txt('p','Manual drafts, category fields, approved publication and private product photos are available. Open a saved product group to manage photos. AI extraction, video uploads, bulk imports and customer image matching are not enabled yet.','muted')));
  }
  async function open(id,historyOffset=0){return show(await cmd('catalogue_detail',{id,offset:historyOffset}));}
  function show(data){
   markView('products');
   const {group:g,published,variants,history}=data;
   const d=g.draft, title=d?.metadata.name||published.metadata.name;
-  const parts=[back(),heading(title,'Product group · '+groupLabel(g),[primary(d?'Edit draft':'Create revision',()=>run(()=>editDraft(data))),button('All SKUs',()=>run(listSKUs))])];
+  const parts=[back(),heading(title,'Product group · '+groupLabel(g),[primary(d?'Edit draft':'Create revision',()=>run(()=>editDraft(data))),button('Product photos',()=>run(()=>openPhotos(g.id))),button('All SKUs',()=>run(listSKUs))])];
   if(published){
    parts.push(panel(txt('p','PUBLISHED / OWNER APPROVED','eyebrow'),txt('h2','Revision '+published.revision),txt('p','Approved '+dateTime(published.approved_at)+'. Unknown fields remain unknown. This is internal catalogue publication, not a public storefront.','muted')));
    parts.push(metaPanel(published.metadata,'Current published information'));

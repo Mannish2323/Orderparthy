@@ -1,0 +1,71 @@
+-- Synthetic owner tests only. No direct storage.objects writes: real object I/O uses Storage API.
+begin;
+set local plpgsql.check_asserts=on;
+do $test$
+declare u uuid:=gen_random_uuid(); v uuid:=gen_random_uuid(); g uuid:=gen_random_uuid(); g2 uuid:=gen_random_uuid(); k uuid:=gen_random_uuid(); n uuid; x jsonb; d jsonb; fail boolean; c integer; i integer;
+begin
+ assert exists(select 1 from storage.buckets where id='op-product-media' and not public and file_size_limit=2097152 and allowed_mime_types=array['image/jpeg']::text[]),'private size/type restricted bucket';
+ assert (select count(*) from pg_policies where schemaname='storage' and tablename='objects' and policyname in ('op_media_insert','op_media_select','op_media_delete'))=3,'storage policies installed';
+ assert not exists(select 1 from pg_policies where schemaname='storage' and tablename='objects' and cmd in ('UPDATE','ALL')),'no storage overwrite policy';
+ assert not has_table_privilege('anon','public.op_product_media','SELECT'),'anon cannot read metadata';
+ insert into auth.users(id,aud,role,email,email_confirmed_at,created_at,updated_at,is_anonymous)
+ values(u,'authenticated','authenticated',u::text||'@example.invalid',now(),now(),now(),false),
+ (v,'authenticated','authenticated',v::text||'@example.invalid',now(),now(),now(),false);
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated','is_anonymous',false)::text,true);
+ perform set_config('request.jwt.claim.sub',u::text,true);
+ execute 'set local role authenticated';
+ perform public.orderparthy_owner_command('setup','{"name":"Media test","owner_name":"Test Owner","category":"General"}');
+ d:='{"metadata":{"name":"Test product","category":"General","template":"general","specifications":[],"faqs":[]},"new_variants":[]}';
+ perform public.orderparthy_owner_command('catalogue_save',jsonb_build_object('id',g,'expected_version',0,'draft',d));
+ x:=public.orderparthy_owner_command('media_reserve',jsonb_build_object('id',k,'group_id',g,'caption','Front'));
+ assert x->>'caption'='Front' and (x->>'object_exists')::boolean=false and (x->>'retired')::boolean=false,'reservation is not a stored photo';
+ assert x->>'object_path' like '%/'||g::text||'/'||k::text||'.jpg','server path binds group and ID';
+ x:=public.orderparthy_owner_command('media_reserve',jsonb_build_object('id',k,'group_id',g,'caption','Retry'));
+ assert x->>'caption'='Front','same reservation retry';
+ x:=public.orderparthy_owner_command('media_caption',jsonb_build_object('id',k,'caption',' Front view '));
+ assert x->>'caption'='Front view','caption normalized';
+ for i in 1..7 loop
+  perform public.orderparthy_owner_command('media_reserve',jsonb_build_object('id',gen_random_uuid(),'group_id',g));
+ end loop;
+ x:=public.orderparthy_owner_command('media_list',jsonb_build_object('group_id',g));
+ assert jsonb_array_length(x->'rows')=8,'eight reservations listed';
+ fail:=false;
+ begin perform public.orderparthy_owner_command('media_reserve',jsonb_build_object('id',gen_random_uuid(),'group_id',g));exception when sqlstate '22023' then fail:=true;end;
+ assert fail,'ninth slot rejected';
+ fail:=false;
+ begin perform public.orderparthy_owner_command('media_retire',jsonb_build_object('id',k,'confirmed',false));exception when sqlstate '22023' then fail:=true;end;
+ assert fail,'retirement requires approval';
+ x:=public.orderparthy_owner_command('media_retire',jsonb_build_object('id',k,'confirmed',true));
+ assert (x->>'retired')::boolean,'retired slot tombstone';
+ x:=public.orderparthy_owner_command('media_list',jsonb_build_object('group_id',g));
+ assert jsonb_array_length(x->'rows')=7,'empty retired reservation excluded';
+ n:=gen_random_uuid();perform public.orderparthy_owner_command('media_reserve',jsonb_build_object('id',n,'group_id',g));
+ fail:=false;
+ begin perform public.orderparthy_owner_command('media_reserve',jsonb_build_object('id',k,'group_id',g));exception when sqlstate '22023' then fail:=true;end;
+ assert fail,'retired ID cannot be reused';
+ fail:=false;
+ begin update public.op_product_media set retired=false where id=k;exception when insufficient_privilege then fail:=true;end;
+ assert fail,'direct mutation denied';
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',v,'role','authenticated','is_anonymous',false)::text,true);
+ perform set_config('request.jwt.claim.sub',v::text,true);
+ perform public.orderparthy_owner_command('setup','{"name":"Other workspace","owner_name":"Other","category":"General"}');
+ perform public.orderparthy_owner_command('catalogue_save',jsonb_build_object('id',g2,'expected_version',0,'draft',d));
+ select count(*) into c from public.op_product_media;
+ assert c=0,'other owner RLS isolation';
+ fail:=false;
+ begin perform public.orderparthy_owner_command('media_list',jsonb_build_object('group_id',g));exception when sqlstate '22023' then fail:=true;end;
+ assert fail,'cross-owner list blocked';
+ fail:=false;
+ begin perform public.orderparthy_owner_command('media_slot',jsonb_build_object('id',n));exception when sqlstate '22023' then fail:=true;end;
+ assert fail,'cross-owner slot blocked';
+ fail:=false;
+ begin perform public.orderparthy_owner_command('media_reserve',jsonb_build_object('id',gen_random_uuid(),'group_id',g));exception when sqlstate '22023' then fail:=true;end;
+ assert fail,'cross-owner reservation blocked';
+ fail:=false;
+ begin perform public.orderparthy_owner_command('media_retire',jsonb_build_object('id',n,'confirmed',true));exception when sqlstate '22023' then fail:=true;end;
+ assert fail,'cross-owner deletion blocked';
+ execute 'reset role';
+end;
+$test$;
+select '20 media reservation and isolation assertions passed' as result;
+rollback;

@@ -15,6 +15,10 @@
     "api/workspace.js": {
       "maxDuration": 15,
       "excludeFiles": "{test,docs,supabase}/**"
+    },
+    "api/media.js": {
+      "maxDuration": 30,
+      "excludeFiles": "{test,docs,supabase}/**"
     }
   },
   "headers": [

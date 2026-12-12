@@ -118,3 +118,11 @@ The [owner workspace](docs/owner-workspace.md) now provides the first manual pro
 - [ ] AI extraction with provenance, knowledge search, customer image matching and live channels.
 
 See [Catalogue Studio](docs/catalogue-studio.md). This is an additive Phase 2 increment; it does not complete Phase 2 or any later phase.
+
+### Private media increment
+
+- [x] Private JPEG storage bucket, owner-scoped reservations, file-size/type controls and gallery implementation.
+- [ ] Real authenticated browser/Storage object I/O and isolation tests; orphan cleanup monitoring.
+- [ ] AI image analysis, approved image provenance, customer image matching and bulk imports.
+
+See [Private product photos](docs/product-media.md).

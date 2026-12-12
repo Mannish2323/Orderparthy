@@ -20,3 +20,7 @@ See `supabase/tests/catalogue_foundation.sql` for rolled-back two-owner assertio
 
 ## Next increments
 Secure private product media, owner-verified bulk imports, actual AI extraction and field-level provenance, business-wide knowledge, assisted conversation tests, official messaging integrations, service catalogue and additional fulfilment models.
+
+## Private photo library extension
+
+The [private photo module](product-media.md) now attaches owner-managed reference JPEGs to saved product groups, separately from approved product metadata. Actual authenticated Storage I/O remains an end-to-end release gate.
