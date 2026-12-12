@@ -126,3 +126,14 @@ See [Catalogue Studio](docs/catalogue-studio.md). This is an additive Phase 2 in
 - [ ] AI image analysis, approved image provenance, customer image matching and bulk imports.
 
 See [Private product photos](docs/product-media.md).
+
+### Quantity and controlled-sales increment
+
+- [x] Separate physical, reserved, paid-allocation, available and sold quantities per merchant SKU.
+- [x] Enforce per-order minimum, maximum and increments, optional cumulative automation allowance, stock corrections and quantity audit history.
+- [x] Add 15-minute checkout holds with transactional expiry reconciliation, full owner-recorded collection before preparation, and exactly-once dispatch allocation.
+- [x] Preserve legacy available stock and collection history; test migration upgrades and real two-session stock/payment races on local PostgreSQL.
+- [ ] Apply the quantity migration in the deployment environment and verify the deployed owner flow before releasing this increment.
+- [ ] Connect a constrained automation worker, official channels and verified payment webhooks; reconcile late external payments and run production-load checks.
+
+See [product quantity](docs/product-quantity.md). Selecting the automation allowance in an owner-entered order does not connect a bot. New partial collections and COD are outside the current full-payment workflow; legacy history is retained.
