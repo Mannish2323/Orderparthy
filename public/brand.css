@@ -1,0 +1,32 @@
+/* Shared responsive logo, kept separate from the owner and status layouts. */
+.brand.brand-with-logo {
+  display:flex;
+  align-items:center;
+  min-height:44px;
+  min-width:0;
+  flex:0 1 208px;
+  max-width:208px;
+  text-decoration:none;
+}
+.brand-logo {
+  display:block;
+  width:100%;
+  max-width:208px;
+  height:auto;
+  aspect-ratio:480 / 130;
+  object-fit:contain;
+}
+.brand-with-logo:focus-visible {
+  outline:3px solid #2563eb;
+  outline-offset:4px;
+  border-radius:4px;
+}
+.top .release,.site-header .stage-label {flex-shrink:0}
+@media (max-width:720px) {
+  .brand.brand-with-logo {flex-basis:176px;max-width:176px}
+}
+@media (max-width:360px) {
+  .site-header {gap:10px}
+  .brand.brand-with-logo {flex-basis:144px;max-width:144px}
+  .site-header .stage-label {white-space:normal;text-align:right;max-width:40%}
+}
