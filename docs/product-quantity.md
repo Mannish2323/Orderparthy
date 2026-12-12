@@ -50,7 +50,7 @@ Paid cancellation, partial fulfilment, automatic refunds and returns are not int
 
 ## Database and API
 
-Migration: `supabase/migrations/20261212090000_product_quantity_controls.sql`.
+Migration: `supabase/migrations/20261212093041_product_quantity_controls.sql`.
 
 The migration extends products, orders and accepted line snapshots, and adds the owner-readable `op_quantity_events` ledger. Events record before/after physical, held, committed, available and automation balances, with actor, reason and order reference where applicable. Existing `op_inventory_events` stock history remains compatible.
 
@@ -93,4 +93,4 @@ Before serving this UI against a deployed database, apply the new migration thro
 
 ### Combined catalogue AI release preflight
 
-The hosted database already includes the later Catalogue AI Pilot migration. This pending quantity migration has not been applied. CI checks both chronological fresh-install order and the existing-hosted order (`ORDERPARTHY_TEST_DEPLOYMENT_ORDER=1`, with quantity last), using a disposable PostgreSQL 17 instance with per-run generated credentials. Both runs include the catalogue AI consent and quota tests. Neither run contacts the hosted database or AI provider. Before deployment, confirm the exact hosted migration history, recovery/backup readiness, release coordination and matching application revision. If the migration tool assigns a different timestamp, reconcile the repository filename with the actual applied version before release; do not apply the same SQL again under a second version. Preserve all catalogue AI pilot data and settings; this change does not activate AI.
+The hosted database already includes the later Catalogue AI Pilot migration. The quantity migration was applied successfully to the hosted Orderparthy project as version `20261212093041`. CI checks both chronological fresh-install order and the existing-hosted order (`ORDERPARTHY_TEST_DEPLOYMENT_ORDER=1`, with quantity last), using a disposable PostgreSQL 17 instance with per-run generated credentials. Both runs include the catalogue AI consent and quota tests. Neither run contacts the hosted database or AI provider. Before deployment, confirm the exact hosted migration history, recovery/backup readiness, release coordination and matching application revision. The repository filename matches the applied version; do not reapply the same SQL. Preserve all catalogue AI pilot data and settings; this change does not activate AI.
