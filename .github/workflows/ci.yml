@@ -1,0 +1,53 @@
+name: Application and database checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: orderparthy-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Node.js and PostgreSQL regression tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts
+      - name: Check JavaScript syntax
+        run: npm run check
+      - name: Run application unit tests
+        run: npm test
+      - name: Verify fresh install and existing deployment migration orders
+        shell: bash
+        run: |
+          set -euo pipefail
+          export POSTGRES_USER=postgres POSTGRES_DB=postgres
+          export POSTGRES_PASSWORD="$(openssl rand -hex 32)"
+          printf '::add-mask::%s\n' "$POSTGRES_PASSWORD"
+          db_container="orderparthy-ci-pg"
+          trap 'docker rm -f "$db_container" >/dev/null 2>&1 || true' EXIT
+          docker run --detach --name "$db_container" --publish 127.0.0.1:5432:5432 --env POSTGRES_PASSWORD --env POSTGRES_USER --env POSTGRES_DB postgres:17
+          for attempt in $(seq 1 60); do
+            if docker exec "$db_container" pg_isready -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"; then
+              break
+            fi
+            sleep 2
+          done
+          docker exec "$db_container" pg_isready -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"
+          export ORDERPARTHY_TEST_DATABASE_URL="postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@127.0.0.1:5432/${POSTGRES_DB}"
+          printf '::add-mask::%s\n' "$ORDERPARTHY_TEST_DATABASE_URL"
+          npm run test:db
+          ORDERPARTHY_TEST_DEPLOYMENT_ORDER=1 npm run test:db

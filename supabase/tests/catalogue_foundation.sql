@@ -37,6 +37,7 @@ begin
  x:=public.orderparthy_owner_command('catalogue_publish',jsonb_build_object('id',g,'expected_version',2,'confirmed',true));
  assert (x->'group'->>'published_revision')::int=1 and x->'group'->'draft'='null'::jsonb,'approved revision';
  assert jsonb_array_length(x->'variants')=2,'two variants published';
+ assert exists(select 1 from public.op_products where id=v1 and on_hand_qty=10 and reserved_qty=0 and committed_qty=0 and automation_available_qty=10),'catalogue publication initializes physical stock';
  assert x->'published'->'metadata'->'specifications'->0->'value'='null'::jsonb,'unknown not invented';
  x:=public.orderparthy_owner_command('catalogue_publish',jsonb_build_object('id',g,'expected_version',2,'confirmed',true));
  assert jsonb_array_length(x->'variants')=2 and jsonb_array_length(x->'history')=1,'publish retry idempotent';

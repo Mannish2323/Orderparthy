@@ -1,5 +1,6 @@
 import {applyProposal} from './catalogue-ai-core.js';
 import {TEMPLATES,suggestedFields,draftPayload,publishIssues} from './catalogue-core.js';
+import {stockSnapshot,availableQuantity} from './inventory-core.js';
 export function createCatalogueStudio(h){
  const {node,txt,button,primary,heading,panel,form,submitButton,empty,input,area,select,check,val,grid,detail,table,money,dateTime,showNotice,cmd,run,markView,view,listSKUs,editSKU,openPhotos,openIntelligence}=h;
  const groupLabel=g=>g.published_revision==null?'Draft only':g.draft?'Changes pending':'Published';
@@ -12,9 +13,10 @@ export function createCatalogueStudio(h){
   return panel(txt('h2',title),detail([['Product group',m.name],['Category',fmt(m.category)],['Subcategory',fmt(m.subcategory)],['Brand',fmt(m.brand)],['Field template',m.template.replaceAll('_',' ')],['Search keywords',fmt(m.keywords)]]),node('hr',{class:'divider'}),txt('h3','Description'),txt('p',fmt(m.description),'catalogue-copy'),txt('h3','Specifications'),pairTable(m.specifications,'label','value',['Field','Recorded value']),txt('h3','Product FAQs'),pairTable(m.faqs,'question','answer',['Question','Recorded answer']));
  }
  function liveVariants(rows){
-  return rows.length?table(['SKU / order label','Variant','Live unit price','Available stock','Status','Action'],rows.map(v=>[
-   node('div',{},txt('strong',v.sku),txt('small',v.name)),v.variant||'Standard',money(v.unit_price_minor),v.available_stock,badge(v.active?'Active':'Inactive'),button('Manage SKU',()=>run(()=>editSKU(v)))
-  ])):empty('No published SKUs','New variants become available to manual orders only after publication.');
+  return rows.length?table(['SKU / order label','Variant','Live unit price','Quantity','Status','Action'],rows.map(v=>{
+   const s=stockSnapshot(v),state=!v.active?'Inactive':s.available===0?'Out of stock':s.lowStock?'Low stock':'Available';
+   return [node('div',{},txt('strong',v.sku),txt('small',v.name)),v.variant||'Standard',money(v.unit_price_minor)+' / '+s.unit,node('div',{},txt('strong',s.available+' available'),txt('small',s.onHand+' physical · '+s.reserved+' held · '+s.committed+' paid allocation'),txt('small',s.sold==null?'Sold units unavailable':s.sold+' units sold'),txt('small',availableQuantity(v,'automation')+' available to automation')),node('div',{class:'stock-badges'},badge(state,!v.active?'':s.available===0?'cancelled':s.lowStock?'preparing':'completed'),v.active&&s.available>0&&s.automationLimit!==null&&availableQuantity(v,'automation')===0?badge('Automation limit reached','preparing'):null),button('Manage SKU',()=>run(()=>editSKU(v)))];
+  })):empty('No published SKUs','New variants become available to owner-entered orders only after publication.');
  }
  function proposedVariants(rows){
   return rows.length?table(['SKU','Variant','Proposed unit price','Proposed initial stock'],rows.map(v=>[

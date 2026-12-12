@@ -9,7 +9,11 @@
   },
   "scripts": {
     "test": "node --test",
-    "check": "node --check api/health.js && node --check lib/health.js && node --check public/status.js && node --check api/workspace.js && node --check lib/workspace-api.js && node --check public/workspace.js && node --check public/workspace-core.js && node --check public/intro.js && node --check public/catalogue-core.js && node --check public/catalogue-studio.js && node --check api/media.js && node --check lib/product-media-api.js && node --check public/product-media.js && node --check api/catalogue-ai.js && node --check lib/catalogue-ai-api.js && node --check public/catalogue-ai-core.js && node --check public/catalogue-intelligence.js",
+    "test:db": "node scripts/verify-database.mjs",
+    "check": "node --check api/health.js && node --check lib/health.js && node --check public/status.js && node --check api/workspace.js && node --check lib/workspace-api.js && node --check public/workspace.js && node --check public/workspace-core.js && node --check public/inventory-core.js && node --check public/intro.js && node --check public/catalogue-core.js && node --check public/catalogue-studio.js && node --check api/media.js && node --check lib/product-media-api.js && node --check public/product-media.js && node --check scripts/verify-database.mjs && node --check api/catalogue-ai.js && node --check lib/catalogue-ai-api.js && node --check public/catalogue-ai-core.js && node --check public/catalogue-intelligence.js",
     "build": "npm run check"
+  },
+  "devDependencies": {
+    "pg": "8.23.0"
   }
 }
