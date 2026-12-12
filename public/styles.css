@@ -86,3 +86,10 @@ footer { border-top: 1px solid var(--line); padding: 23px 0 28px; display: flex;
   .panel-heading { flex-wrap: wrap; }
   .connection-actions button { width: 100%; }
 }
+
+.intro h1 {max-inline-size:17ch;text-wrap:balance;overflow-wrap:anywhere}
+.panel-heading,.connection-actions {flex-wrap:wrap}
+.panel-heading>div,.connection-state>div,.foundation-grid article,footer>* {min-width:0;overflow-wrap:anywhere}
+.service-tag {white-space:normal;max-width:100%}
+.foundation-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:700px){.foundation-grid{grid-template-columns:minmax(0,1fr)}}

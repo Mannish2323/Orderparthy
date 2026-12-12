@@ -30,3 +30,8 @@
   .brand.brand-with-logo {flex-basis:144px;max-width:144px}
   .site-header .stage-label {white-space:normal;text-align:right;max-width:40%}
 }
+
+/* Keep brand and release labels within the header at narrow widths. */
+.top .brand-with-logo,.site-header .brand-with-logo {flex-shrink:1;min-width:0}
+.top .release,.site-header .stage-label {max-width:48%;white-space:normal;text-align:right;overflow-wrap:anywhere}
+@media(max-width:360px){.top,.site-header{gap:8px}.top .release{font-size:11px;padding:5px 8px}}

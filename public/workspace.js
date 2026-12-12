@@ -1,3 +1,4 @@
+import {fetchJson,requestErrorText} from './workspace-request.js';
 import {createCatalogueIntelligence} from './catalogue-intelligence.js';
 import {createProductMedia} from './product-media.js';
 import {createCatalogueStudio} from './catalogue-studio.js';
@@ -24,7 +25,7 @@ const button=(text,fn,cls='secondary')=>node('button',{type:'button',class:cls,o
 const primary=(text,fn)=>button(text,fn,'');
 const heading=(title,subtitle,actions=[])=>node('header',{class:'heading'},node('div',{},txt('h1',title),txt('p',subtitle)),node('div',{class:'actions'},actions));
 const panel=(...items)=>node('section',{class:'panel'},items);
-const form=(submit,...children)=>node('form',{class:'form',on:{submit:e=>{e.preventDefault();run(submit);}}},children);
+const form=(submit,...children)=>node('form',{class:'form',on:{submit:e=>{e.preventDefault();run(submit,{errorTarget:e.currentTarget});}}},children);
 const submitButton=text=>node('button',{type:'submit'},text);
 const empty=(title,desc,action)=>node('div',{class:'empty'},txt('h3',title),txt('p',desc),action);
 const showNotice=(message='',kind='info')=>{notice.hidden=!message;notice.className='notice '+kind;notice.textContent=message;};
@@ -41,58 +42,61 @@ const detail=(fields)=>node('dl',{class:'details'},fields.map(([label,value])=>n
 const status=o=>txt('span',readable(o.status),'pill '+o.status);
 const dateTime=v=>v?new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'}).format(new Date(v)):'Not recorded';
 const paymentState=o=>o.status==='cancelled'?'Cancelled':o.received_minor===o.total_minor?'Paid (owner recorded)':o.received_minor>0?'Partially collected':'Unpaid';
-const lookupError=e=>labels[e.code]||e.message||'Request failed.';
+const lookupError=e=>requestErrorText(e,labels);
 Object.assign(labels,{invalid_catalogue_draft:'Review the catalogue fields and limits.',duplicate_catalogue_field:'A field label or FAQ is duplicated.',duplicate_catalogue_variant:'A proposed SKU is duplicated.',catalogue_variant_limit:'Use at most 20 new SKUs per draft and 50 per group.',catalogue_not_found:'Product group or revision not found.',catalogue_category_required:'Add a category before publishing.',catalogue_variants_required:'Add a sellable SKU before publishing.',catalogue_variant_incomplete:'Enter a unique SKU, positive price and known stock for each new variant.'});
 Object.assign(labels,{media_conflict:'This photo slot is already used or retired. Refresh the library.',media_not_found:'Photo not found in your business.',media_group_limit:'This product group already has eight photo slots.',media_workspace_limit:'Your business has reached its 80-slot photo limit.',media_unavailable:'Photo access is temporarily unavailable.',media_upload_uncertain:'Upload not confirmed. Refresh the library before retrying the same slot.',media_cleanup_pending:'File removal is pending. Refresh and retry cleanup.',media_confirmation_required:'Confirm removal first.',invalid_photo:'The prepared file is not a supported JPEG.',photo_too_large:'The prepared photo exceeds 2 MB.'});
 Object.assign(labels,{ai_disabled:'Live AI is not enabled for this deployment.',ai_not_enabled:'This business is not approved for AI analysis.',ai_consent_required:'Confirm permission to share the selected photo.',ai_cooldown:'Wait at least 60 seconds between attempts.',ai_quota:'The workspace or platform AI allowance is exhausted.',ai_request_used:'This request was already reserved. Do not retry automatically.',ai_photo_unavailable:'The selected stored photo could not be read. The reserved attempt may count.',ai_budget_unavailable:'The AI provider has insufficient credits or budget. Ask the platform owner.',ai_provider_limited:'The AI provider has rate-limited this request. The reserved attempt may count.',invalid_ai_output:'AI returned an incomplete or unsupported suggestion. No catalogue fields changed.',ai_attempt_failed:'AI analysis was not confirmed. The reserved attempt may count. Check readiness before trying again.',ai_unavailable:'AI readiness is temporarily unavailable.'});
-function failure(code){const e=Error(labels[code]||'Request failed.');e.code=code;return e;}
+Object.assign(labels,{invalid_request:'Review the request and try again.',origin_not_allowed:'This request was blocked. Reload the official Orderparthy page and sign in again.',json_required:'The request format was not accepted. Reload the page.',request_too_large:'This request is too large. Reduce the amount of data and try again.',access_denied:'Your account does not have access to this record or action.',workspace_required:'Create a business workspace before continuing.',unexpected_auth_response:'Sign-in could not be confirmed. Try again or contact the project owner.',request_timeout:'The request timed out. Check whether any changes were saved before retrying.',media_confirmation_required:'Confirm removal first.',unknown_action:'This screen may be outdated. Reload the page and try again.'});
+function failure(code){const e=Error(Object.hasOwn(labels,code)?labels[code]:'Request failed. Please reload the page or try again.');e.code=code;return e;}
 async function request(action,payload={}){
- const r=await fetch('/api/workspace',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',body:JSON.stringify({action,payload})});
- let data;try{data=await r.json();}catch{throw failure('workspace_unavailable');}
- if(!r.ok)throw failure(data.error||'workspace_unavailable');
- return data;
+ return fetchJson('/api/workspace',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',body:JSON.stringify({action,payload})},{makeError:failure,fallback:'workspace_unavailable',timeoutMs:22000});
 }
 async function cmd(action,payload={}){
  try{return (await request(action,payload)).data;}
  catch(e){if(e.code!=='session_required')throw e;if(!refreshInFlight)refreshInFlight=request('refresh').finally(()=>{refreshInFlight=null;});await refreshInFlight;return (await request(action,payload)).data;}
 }
 async function requestMedia(action,id,blob){
- const attempt=async()=>{
-  const r=await fetch('/api/media?action='+encodeURIComponent(action)+'&id='+encodeURIComponent(id),{method:'POST',credentials:'same-origin',cache:'no-store',headers:blob?{'Content-Type':'image/jpeg'}:{},body:blob});
-  let data;try{data=await r.json();}catch{throw failure('media_unavailable');}
-  if(!r.ok)throw failure(data.error||'media_unavailable');
-  return data;
- };
+ const attempt=()=>fetchJson('/api/media?action='+encodeURIComponent(action)+'&id='+encodeURIComponent(id),{method:'POST',credentials:'same-origin',cache:'no-store',headers:blob?{'Content-Type':'image/jpeg'}:{},body:blob},{makeError:failure,fallback:'media_unavailable',timeoutMs:40000});
  try{return await attempt();}
  catch(e){if(e.code!=='session_required')throw e;if(!refreshInFlight)refreshInFlight=request('refresh').finally(()=>{refreshInFlight=null;});await refreshInFlight;return attempt();}
 }
 async function requestAi(action,payload={}){
- const attempt=async()=>{
-  const r=await fetch('/api/catalogue-ai',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',body:JSON.stringify({action,...payload})});
-  let data;try{data=await r.json();}catch{throw failure('ai_unavailable');}
-  if(!r.ok)throw failure(data.error||'ai_unavailable');
-  return data;
- };
+ const attempt=()=>fetchJson('/api/catalogue-ai',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',body:JSON.stringify({action,...payload})},{makeError:failure,fallback:'ai_unavailable',timeoutMs:70000});
  try{return await attempt();}
  catch(e){if(action!=='status'||e.code!=='session_required')throw e;if(!refreshInFlight)refreshInFlight=request('refresh').finally(()=>{refreshInFlight=null;});await refreshInFlight;return attempt();}
 }
-async function run(fn,{quiet=false}={}){
+function focusFeedback(el){
+ if(!el||!el.isConnected||document.getElementById('brand-intro')?.open)return;
+ el.focus({preventScroll:true});
+ el.scrollIntoView({block:'nearest',behavior:'instant'});
+}
+function displayFailure(error,errorTarget){
+ const message=lookupError(error);
+ if(errorTarget?.isConnected){
+  const local=node('div',{class:'form-feedback',role:'alert',tabIndex:-1},message);
+  errorTarget.prepend(local);focusFeedback(local);
+ }else{
+  showNotice(message,'error');focusFeedback(notice);
+ }
+}
+async function run(fn,{quiet=false,errorTarget=null}={}){
  if(busy)return;
  busy=true;if(!quiet)showNotice();
+ for(const error of document.querySelectorAll('.form-feedback'))error.remove();
  const buttons=[...document.querySelectorAll('button')].filter(b=>!b.disabled&&!b.closest('#brand-intro'));
  for(const b of buttons)b.disabled=true;
- view.setAttribute('aria-busy','true');
+ const busyArea=entry.hidden?view:entryPanel;busyArea.setAttribute('aria-busy','true');
  try{await fn();}
  catch(e){
   if(e.code==='session_required'){workspace=null;renderAuth('login');}
-  showNotice(lookupError(e),'error');
+  displayFailure(e,errorTarget);
  }finally{
-  busy=false;view.setAttribute('aria-busy','false');
+  busy=false;busyArea.setAttribute('aria-busy','false');
   for(const b of buttons)if(b.isConnected)b.disabled=false;
  }
 }
 function renderAuth(mode='login'){
- entry.hidden=false;app.hidden=true;view.replaceChildren();
+ entry.hidden=false;app.hidden=true;entryPanel.setAttribute('aria-busy','false');view.replaceChildren();
  const signup=mode==='signup';
  const email=input('Email address',{type:'email',required:true,maxLength:254,autocomplete:'email',placeholder:'you@business.com'});
  const password=input('Password',{type:'password',required:true,minLength:signup?12:1,maxLength:128,autocomplete:signup?'new-password':'current-password'},signup?'At least 12 characters.':'');
@@ -107,7 +111,7 @@ function renderAuth(mode='login'){
  node('hr',{class:'divider'}),txt('p','Early access: signup email delivery is subject to the project’s authentication email configuration. No public merchant onboarding or bot activation is promised yet.','fine'));
 }
 function renderSetup(){
- entry.hidden=false;app.hidden=true;
+ entry.hidden=false;app.hidden=true;entryPanel.setAttribute('aria-busy','false');
  const name=input('Business name',{required:true,maxLength:120,autocomplete:'organization'});
  const owner=input('Owner name',{required:true,maxLength:120,autocomplete:'name'});
  const category=input('Business category',{required:true,maxLength:80,placeholder:'e.g. Food, Fashion, Art, Retail, Services'},'Any category can be recorded. This release supports manual product orders.');
@@ -127,11 +131,18 @@ function markView(name){current=name;for(const b of $('navigation').querySelecto
 async function navigate(name){
  markView(name);
  view.replaceChildren(panel(txt('p','Loading workspace…','muted')));
- if(name==='overview')return overview();
- if(name==='orders')return list('orders');
- if(name==='customers')return list('customers');
- if(name==='products')return catalogueStudio.list();
- if(name==='settings')return settings();
+ try{
+  if(name==='overview')return await overview();
+  if(name==='orders')return await list('orders');
+  if(name==='customers')return await list('customers');
+  if(name==='products')return await catalogueStudio.list();
+  if(name==='settings')return settings();
+ }catch(e){
+  if(e.code!=='session_required'){
+   view.replaceChildren(panel(txt('h2','This section could not load'),txt('p','Your saved records have not been replaced. Try opening the section again.','muted'),node('div',{class:'actions'},primary('Retry section',()=>run(()=>navigate(name))),...(name!=='overview'?[button('Back to overview',()=>run(()=>navigate('overview')))]:[]))));
+  }
+  throw e;
+ }
 }
 function table(heads,rows){
  return node('div',{class:'table-wrap',tabIndex:0,role:'region','aria-label':'Record table'},node('table',{},node('thead',{},node('tr',{},heads.map(h=>node('th',{scope:'col'},h)))),node('tbody',{},rows.map(row=>node('tr',{},row.map(cell=>node('td',{},cell)))))));
@@ -303,4 +314,14 @@ $('navigation').addEventListener('click',e=>{const b=e.target.closest('button[da
 $('logout').addEventListener('click',()=>run(signout));
 // Confirmation redirects may contain provider fragments. Do not persist or forward them.
 if(location.hash&&/access_token|refresh_token|error_description/.test(location.hash))history.replaceState(null,'',location.pathname+location.search);
-run(boot).then(()=>{if(entryPanel.textContent.includes('Checking your session'))renderAuth();});
+async function startWorkspace(){
+ entryPanel.setAttribute('aria-busy','true');
+ try{await boot();}
+ catch(e){
+  if(!entry.hidden){
+   entryPanel.replaceChildren(node('div',{class:'boot-recovery'},txt('p','CONNECTION CHECK','eyebrow'),txt('h2','Could not open your workspace'),txt('p',lookupError(e),'muted'),node('div',{class:'actions'},primary('Retry connection',()=>run(startWorkspace)),button('Go to sign in',()=>{showNotice();renderAuth();})),node('p',{class:'fine'},node('a',{href:'/status.html'},'Check system status'))));
+  }else throw e;
+ }finally{entryPanel.setAttribute('aria-busy','false');}
+}
+run(startWorkspace);
+
