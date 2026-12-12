@@ -83,3 +83,7 @@ One merchant can eventually combine supported workflows. Art is not restricted t
 India, INR and Asia/Kolkata reporting are initial planning assumptions. The initial infrastructure uses Supabase Postgres in Mumbai and Node.js 24 on Vercel. The merchant application framework, channel and payment providers, first pilot workflow, delivery budget and final commercial pricing remain to be selected. Provider terms and rates must be checked when an integration is implemented or a paid plan is published.
 
 Contributions should follow [CONTRIBUTING.md](CONTRIBUTING.md). Licensing has not yet been selected.
+
+## Early-access owner workspace
+
+[Open Orderparthy](https://orderparthy.vercel.app). The owner-only manual order workspace is implemented; read [current scope, verification and limitations](docs/owner-workspace.md). The infrastructure page remains available at [/status.html](https://orderparthy.vercel.app/status.html). External messaging, AI and financial integrations are planned, not connected. Email-confirmation delivery and a complete real sign-in test remain release gates.

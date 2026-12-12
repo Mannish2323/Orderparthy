@@ -1,0 +1,277 @@
+import {money,minor,orderRef,readable,nextStage,nextAction,orderTotal} from './workspace-core.js';
+
+const $=id=>document.getElementById(id);
+const entry=$('entry'),entryPanel=$('entry-panel'),app=$('app'),view=$('view'),notice=$('notice');
+let workspace=null,busy=false,current='overview',refreshInFlight=null;
+const labels={session_required:'Please sign in to continue.',confirmed_owner_required:'Confirm your email before creating or accessing a workspace.',email_not_confirmed:'Confirm your email and then sign in.',email_delivery_restricted:'Email delivery is restricted for this early-access project. Contact the project owner.',auth_failed:'Sign-in or registration failed. Check your email, password and confirmation.',rate_limited:'Too many requests. Try again after the provider rate limit resets.',weak_password:'Choose a stronger password.',invalid_credentials_input:'Enter a valid email and password (at least 12 characters for a new account).',not_configured:'This environment is not configured for real business data.',stale_record:'This record changed. Refresh before editing again.',stale_customer:'Customer details changed. Reopen the order and review them.',stale_product:'Price or stock changed. Reopen the order and confirm the current details.',insufficient_stock:'Not enough available stock. Review quantities.',product_unavailable:'This product is no longer available.',customer_not_found:'The customer is unavailable.',duplicate_record:'A SKU or payment reference is already recorded.',invalid_collection_amount:'Collection exceeds the outstanding balance or the order is cancelled.',cancellation_requires_review:'Only unpaid, unstarted orders can be cancelled in this release.',invalid_transition:'This order cannot move to that stage.',request_conflict:'This request ID already has a different record. Check the list before starting a new record.',delivery_contact_required:'Delivery requires a customer phone or email.',confirmation_required:'Review and confirm before submitting.',invalid_business_data:'Some values are invalid. Review the fields and try again.',order_not_found:'Order not found in your workspace.',network_unavailable:'Connection interrupted. Retry the same request or check your records before starting another one.',workspace_unavailable:'The workspace is temporarily unavailable. Your records may still be saved; check before submitting again.',auth_unavailable:'Authentication service is temporarily unavailable.'};
+function node(tag,props={},...children){
+ const n=document.createElement(tag);
+ for(const [k,v] of Object.entries(props)){
+  if(v===undefined||v===null||v===false)continue;
+  if(k==='class')n.className=v;
+  else if(k==='on')for(const [event,fn] of Object.entries(v))n.addEventListener(event,fn);
+  else if(k in n&& !k.startsWith('aria-') && k!=='role')n[k]=v;
+  else n.setAttribute(k,v===true?'':String(v));
+ }
+ for(const child of children.flat(Infinity))if(child!==null&&child!==undefined)n.append(child instanceof Node?child:document.createTextNode(String(child)));
+ return n;
+}
+const txt=(tag,text,cls)=>node(tag,{class:cls},text);
+const button=(text,fn,cls='secondary')=>node('button',{type:'button',class:cls,on:{click:fn}},text);
+const primary=(text,fn)=>button(text,fn,'');
+const heading=(title,subtitle,actions=[])=>node('header',{class:'heading'},node('div',{},txt('h1',title),txt('p',subtitle)),node('div',{class:'actions'},actions));
+const panel=(...items)=>node('section',{class:'panel'},items);
+const form=(submit,...children)=>node('form',{class:'form',on:{submit:e=>{e.preventDefault();run(submit);}}},children);
+const submitButton=text=>node('button',{type:'submit'},text);
+const empty=(title,desc,action)=>node('div',{class:'empty'},txt('h3',title),txt('p',desc),action);
+const showNotice=(message='',kind='info')=>{notice.hidden=!message;notice.className='notice '+kind;notice.textContent=message;};
+const input=(label,options={},hint='')=>{
+ const el=node('input',options);
+ return {el,wrap:node('label',{class:'field'},label,el,hint?txt('small',hint):null)};
+};
+const area=(label,options={},hint='')=>{const el=node('textarea',options);return {el,wrap:node('label',{class:'field'},label,el,hint?txt('small',hint):null)};};
+const select=(label,choices,value)=>{const el=node('select',{},choices.map(v=>node('option',{value:Array.isArray(v)?v[0]:v},Array.isArray(v)?v[1]:readable(v))));if(value!==undefined)el.value=value;return {el,wrap:node('label',{class:'field'},label,el)};};
+const check=(label,required=false,checked=false)=>{const el=node('input',{type:'checkbox',required,checked});return {el,wrap:node('label',{class:'check'},el,txt('span',label))};};
+const val=f=>f.el.value.trim();
+const grid=(...children)=>node('div',{class:'form-grid'},children);
+const detail=(fields)=>node('dl',{class:'details'},fields.map(([label,value])=>node('div',{},txt('dt',label),txt('dd',value===null||value===undefined||value===''?'Not recorded':value))));
+const status=o=>txt('span',readable(o.status),'pill '+o.status);
+const dateTime=v=>v?new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'}).format(new Date(v)):'Not recorded';
+const paymentState=o=>o.status==='cancelled'?'Cancelled':o.received_minor===o.total_minor?'Paid (owner recorded)':o.received_minor>0?'Partially collected':'Unpaid';
+const lookupError=e=>labels[e.code]||e.message||'Request failed.';
+function failure(code){const e=Error(labels[code]||'Request failed.');e.code=code;return e;}
+async function request(action,payload={}){
+ const r=await fetch('/api/workspace',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',body:JSON.stringify({action,payload})});
+ let data;try{data=await r.json();}catch{throw failure('workspace_unavailable');}
+ if(!r.ok)throw failure(data.error||'workspace_unavailable');
+ return data;
+}
+async function cmd(action,payload={}){
+ try{return (await request(action,payload)).data;}
+ catch(e){if(e.code!=='session_required')throw e;if(!refreshInFlight)refreshInFlight=request('refresh').finally(()=>{refreshInFlight=null;});await refreshInFlight;return (await request(action,payload)).data;}
+}
+async function run(fn,{quiet=false}={}){
+ if(busy)return;
+ busy=true;if(!quiet)showNotice();
+ const buttons=[...document.querySelectorAll('button')].filter(b=>!b.disabled);
+ for(const b of buttons)b.disabled=true;
+ view.setAttribute('aria-busy','true');
+ try{await fn();}
+ catch(e){
+  if(e.code==='session_required'){workspace=null;renderAuth('login');}
+  showNotice(lookupError(e),'error');
+ }finally{
+  busy=false;view.setAttribute('aria-busy','false');
+  for(const b of buttons)if(b.isConnected)b.disabled=false;
+ }
+}
+function renderAuth(mode='login'){
+ entry.hidden=false;app.hidden=true;view.replaceChildren();
+ const signup=mode==='signup';
+ const email=input('Email address',{type:'email',required:true,maxLength:254,autocomplete:'email',placeholder:'you@business.com'});
+ const password=input('Password',{type:'password',required:true,minLength:signup?12:1,maxLength:128,autocomplete:signup?'new-password':'current-password'},signup?'At least 12 characters.':'');
+ const tabs=node('div',{class:'tabs'},button('Sign in',()=>{showNotice();renderAuth('login');},signup?'secondary':''),button('Create account',()=>{showNotice();renderAuth('signup');},signup?'':'secondary'));
+ entryPanel.replaceChildren(txt('p','OWNER ACCESS','eyebrow'),txt('h2',signup?'Create your account':'Welcome back'),txt('p',signup?'Start with a verified email and set up your business.':'Sign in to your private business workspace.','muted'),tabs,
+ form(async()=>{
+  const res=await request(mode,{email:val(email),password:password.el.value});
+  password.el.value='';
+  if(res.authenticated){await boot();return;}
+  renderAuth('login');showNotice('Registration submitted. If a confirmation email is delivered, confirm your address and then sign in. Early-access email delivery may be restricted.','success');
+ },email.wrap,password.wrap,submitButton(signup?'Create account':'Sign in')),
+ node('hr',{class:'divider'}),txt('p','Early access: signup email delivery is subject to the project’s authentication email configuration. No public merchant onboarding or bot activation is promised yet.','fine'));
+}
+function renderSetup(){
+ entry.hidden=false;app.hidden=true;
+ const name=input('Business name',{required:true,maxLength:120,autocomplete:'organization'});
+ const owner=input('Owner name',{required:true,maxLength:120,autocomplete:'name'});
+ const category=input('Business category',{required:true,maxLength:80,placeholder:'e.g. Food, Fashion, Art, Retail, Services'},'Any category can be recorded. This release supports manual product orders.');
+ entryPanel.replaceChildren(txt('p','STEP 01 / BUSINESS SETUP','eyebrow'),txt('h2','Create your workspace'),txt('p','Your records are private to your verified owner account. One business workspace per account is supported at present.','muted'),
+ form(async()=>{const res=await cmd('setup',{name:val(name),owner_name:val(owner),category:val(category)});workspace=res.workspace;await openWorkspace();showNotice('Workspace created. Add your customers and catalogue to start.','success');},name.wrap,owner.wrap,category.wrap,submitButton('Create business workspace')),
+ button('Sign out',()=>run(signout)));
+}
+async function boot(){
+ try{const res=await cmd('bootstrap');workspace=res.workspace;if(!workspace){renderSetup();return;}await openWorkspace();}
+ catch(e){if(e.code==='session_required'){renderAuth();return;}throw e;}
+}
+async function openWorkspace(){
+ entry.hidden=true;app.hidden=false;$('business-name').textContent=workspace.name;$('business-category').textContent=workspace.category;await navigate('overview');
+}
+async function signout(){const r=await request('logout');workspace=null;renderAuth();showNotice(r.provider_revoked?'Signed out.':'Signed out of this browser. Remote session revocation was not confirmed.','info');}
+function markView(name){current=name;for(const b of $('navigation').querySelectorAll('button')){if(b.dataset.view===name)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}}
+async function navigate(name){
+ markView(name);
+ view.replaceChildren(panel(txt('p','Loading workspace…','muted')));
+ if(name==='overview')return overview();
+ if(name==='orders')return list('orders');
+ if(name==='customers')return list('customers');
+ if(name==='products')return list('products');
+ if(name==='settings')return settings();
+}
+function table(heads,rows){
+ return node('div',{class:'table-wrap',tabIndex:0,role:'region','aria-label':'Record table'},node('table',{},node('thead',{},node('tr',{},heads.map(h=>node('th',{scope:'col'},h)))),node('tbody',{},rows.map(row=>node('tr',{},row.map(cell=>node('td',{},cell)))))));
+}
+function orderRows(rows){
+ return table(['Order / items','Customer','Work status','Total / due','Due date','Next action'],rows.map(o=>[
+ node('div',{},button(orderRef(o.order_number),()=>run(()=>orderDetail(o.id)),'link-button'),txt('small',o.item_summary),txt('small',readable(o.source))),
+ node('div',{},txt('strong',o.customer_name),txt('small',o.customer_phone||o.customer_email||'No contact recorded')),
+ node('div',{},status(o),txt('small',paymentState(o))),
+ node('div',{class:'numeric'},txt('strong',money(o.total_minor)),txt('small',o.status==='cancelled'?'No amount due':money(o.total_minor-o.received_minor)+' due')),
+ o.due_on||'Not set',nextAction(o)
+ ]));
+}
+async function overview(){
+ const [s,recent]=await Promise.all([cmd('overview'),cmd('orders',{offset:0,q:'',status:'all'})]);
+ const kpi=(label,value,desc)=>node('article',{class:'kpi'},txt('small',label),txt('strong',value),txt('span',desc));
+ view.replaceChildren(heading('Overview','All-time business records · Asia/Kolkata', [primary('+ New order',()=>run(newOrder))]),
+ node('div',{class:'kpis'},
+ kpi('Booked order value',money(s.booked_minor),'Accepted, non-cancelled orders'),
+ kpi('Recorded collections',money(s.collected_minor),'Owner-confirmed, not bank verified'),
+ kpi('Outstanding amount',money(s.outstanding_minor),'Non-cancelled orders'),
+ kpi('Open orders',s.open,'Accepted through dispatched'),
+ kpi('Completed orders',s.completed,'Work completed'),
+ kpi('Cancelled orders',s.cancelled,'Unpaid orders cancelled')),
+ panel(txt('h2','Your next steps'),txt('p','Customers: '+s.customers+' · Active catalogue items: '+s.products+' · Non-cancelled orders: '+s.orders,'muted'),
+ node('div',{class:'actions'},button('Add customer',()=>run(()=>editCustomer())),button('Add product',()=>run(()=>editProduct())),button('All orders',()=>run(()=>navigate('orders'))))),
+ panel(txt('h2','Recent orders'),recent.rows.length?orderRows(recent.rows.slice(0,5)):empty('No orders yet','Add a customer and an available product to create the first order.',primary('Create an order',()=>run(newOrder)))),
+ panel(txt('h2','Automation readiness'),txt('p','WhatsApp, Instagram, Gmail, image analysis, online payments and statutory billing are not connected. The current release records manual business operations.','muted')));
+}
+const kindTitle={orders:'Orders',customers:'Customers',products:'Catalogue'};
+async function list(kind,{q='',offset=0,filter='all'}={}){
+ markView(kind);
+ const result=await cmd(kind,{q,offset,status:filter}),rows=result.rows.slice(0,50),more=result.rows.length>50;
+ const search=input('Search '+kindTitle[kind].toLowerCase(),{type:'search',maxLength:100,value:q,placeholder:kind==='orders'?'Order ID, customer or item':'Name or reference'});
+ const statusFilter=select('Order status',['all','accepted','preparing','ready','dispatched','completed','cancelled'],filter);
+ const reload=()=>list(kind,{q:val(search),filter:statusFilter.el.value,offset:0});
+ const searchForm=node('form',{class:'toolbar',on:{submit:e=>{e.preventDefault();run(reload);}}},search.wrap,kind==='orders'?statusFilter.wrap:null,submitButton('Search'));
+ const add=kind==='orders'?()=>newOrder():kind==='customers'?()=>editCustomer():()=>editProduct();
+ const label=kind==='orders'?'New order':kind==='customers'?'Add customer':'Add product';
+ let records;
+ if(kind==='orders')records=rows.length?orderRows(rows):empty('No matching orders','Try a different search or create your first order.');
+ if(kind==='customers')records=rows.length?table(['Customer','Contact','Address','Action'],rows.map(c=>[txt('strong',c.name),node('div',{},c.phone||'No phone',txt('small',c.email||'No email')),c.address||'Not recorded',button('Edit',()=>run(()=>editCustomer(c)))])):empty('No matching customers','Add a customer to record their order.');
+ if(kind==='products')records=rows.length?table(['Product / SKU','Variant','Unit price','Available stock','Status','Action'],rows.map(p=>[node('div',{},txt('strong',p.name),txt('small',p.sku)),p.variant||'—',money(p.unit_price_minor),p.available_stock,txt('span',p.active?'Active':'Inactive','pill'),button('Edit',()=>run(()=>editProduct(p)))])):empty('No matching products','Add a product and its available stock.');
+ const prev=button('Previous',()=>run(()=>list(kind,{q,filter,offset:Math.max(0,offset-50)})));prev.disabled=offset===0;
+ const next=button('Next',()=>run(()=>list(kind,{q,filter,offset:offset+50})));next.disabled=!more;
+ view.replaceChildren(heading(kindTitle[kind],kind==='orders'?'All accepted manual orders and their operational state.':kind==='customers'?'Customer records are separate from channel identities.':'One SKU per sellable product or variant. Stock is available stock, excluding accepted orders.',[primary('+ '+label,()=>run(add))]),panel(searchForm,records,node('div',{class:'pager'},prev,txt('span',rows.length?String(offset+1)+'–'+String(offset+rows.length)+' records shown':'0 records','muted'),next)));
+}
+async function editCustomer(c){
+ const id=c?.id||crypto.randomUUID();
+ const name=input('Customer name',{required:true,maxLength:120,value:c?.name||''});
+ const phone=input('Phone (optional)',{type:'tel',maxLength:40,value:c?.phone||''});
+ const email=input('Email (optional)',{type:'email',maxLength:254,value:c?.email||''});
+ const address=area('Address (optional)',{maxLength:1500,value:c?.address||''});
+ view.replaceChildren(heading(c?'Edit customer':'Add customer','Only collect information necessary for business fulfilment.'),panel(form(async()=>{await cmd('customer_save',{id,name:val(name),phone:val(phone),email:val(email),address:val(address),...(c?{version:c.version}:{})});await list('customers');showNotice('Customer saved.','success');},name.wrap,grid(phone.wrap,email.wrap),address.wrap,node('div',{class:'actions'},submitButton('Save customer'),button('Cancel',()=>run(()=>list('customers')))))));
+}
+async function editProduct(p){
+ const id=p?.id||crypto.randomUUID();
+ const sku=input('SKU / product code',{required:true,maxLength:64,value:p?.sku||''});
+ const name=input('Product name',{required:true,maxLength:160,value:p?.name||''});
+ const variant=input('Variant (optional)',{maxLength:120,value:p?.variant||'',placeholder:'Size / colour / pack'});
+ const price=input('Unit price (INR)',{required:true,inputMode:'decimal',value:p?(p.unit_price_minor/100).toFixed(2):'',placeholder:'299.00'});
+ const stock=input('Available stock',{type:'number',required:true,min:0,max:1000000,step:1,value:p?.available_stock??0},'Count only sellable stock not already allocated to accepted orders.');
+ const active=check('Product is available for new orders',false,p?.active??true);
+ view.replaceChildren(heading(p?'Edit product':'Add product','Each variant uses its own SKU. Existing order snapshots are preserved.'),panel(form(async()=>{const amount=minor(val(price));if(amount<1)throw Error('Price must be greater than zero.');await cmd('product_save',{id,sku:val(sku),name:val(name),variant:val(variant),unit_price_minor:amount,available_stock:Number(val(stock)),active:active.el.checked,...(p?{version:p.version}:{})});await list('products');showNotice('Catalogue item saved.','success');},grid(sku.wrap,name.wrap),variant.wrap,grid(price.wrap,stock.wrap),active.wrap,node('div',{class:'actions'},submitButton('Save product'),button('Cancel',()=>run(()=>list('products')))))));
+}
+async function newOrder(){
+ markView('orders');const id=crypto.randomUUID(),items=new Map();let customer=null;
+ const address=area('Delivery address',{maxLength:1500},'Required for local delivery or shipping.');
+ const fulfilment=select('Fulfilment',['pickup','local_delivery','shipping'],'pickup');
+ const source=select('Order source',['walk_in','phone','manual_chat','other'],'manual_chat');
+ const payment=select('Agreed payment method',['cash','upi_manual','bank_transfer','cod'],'cash');
+ const due=input('Promised date (optional)',{type:'date'});
+ const fee=input('Delivery fee (INR)',{value:'0',inputMode:'decimal',required:true});
+ const notes=area('Order notes / instructions',{maxLength:2000});
+ const confirmed=check('I have confirmed the selected items, exact prices, fulfilment details and total with the customer.',true,false);
+ const selected=node('div',{class:'selected'},'No customer selected');
+ const lineBox=node('div',{class:'card-list'});
+ const totals=node('div',{class:'total-box'});
+ const customerResults=node('div',{class:'card-list'}),productResults=node('div',{class:'card-list'});
+ const cSearch=input('Find customer',{type:'search',maxLength:100,placeholder:'Name, phone or email'});
+ const pSearch=input('Find catalogue item',{type:'search',maxLength:100,placeholder:'Name, SKU or variant'});
+ const refreshTotals=()=>{
+  confirmed.el.checked=false;
+  try{
+   const f=fulfilment.el.value==='pickup'?0:minor(val(fee));
+   const lines=[...items.values()];const total=orderTotal(lines,f);
+   totals.replaceChildren(node('div',{class:'total-row'},'Items subtotal',money(total-f)),node('div',{class:'total-row'},'Delivery fee',money(f)),node('div',{class:'total-row final'},'Order total',money(total)));
+  }catch{totals.replaceChildren(txt('p',items.size?'Check quantity, fee and available stock.':'Add at least one product to calculate the total.','muted'));}
+ };
+ function displayLines(){
+  lineBox.replaceChildren();
+  for(const p of items.values()){
+   const qty=input('Qty',{type:'number',min:1,max:Math.min(1000,p.available_stock),step:1,required:true,value:p.quantity});
+   qty.el.addEventListener('input',()=>{p.quantity=Number(val(qty));refreshTotals();});
+   lineBox.append(node('div',{class:'order-line'},node('div',{},txt('strong',p.name+' · '+p.sku),txt('small',(p.variant||'Standard')+' · '+money(p.unit_price_minor)+' / unit · '+p.available_stock+' available')),qty.wrap,button('Remove',()=>{items.delete(p.id);displayLines();refreshTotals();})));
+  }
+  if(!items.size)lineBox.append(txt('p','No items selected.','muted'));
+  refreshTotals();
+ }
+ function pagerFor(offset,more,fn){const p=button('Previous',()=>run(()=>fn(Math.max(0,offset-50))));p.disabled=offset===0;const n=button('Next',()=>run(()=>fn(offset+50)));n.disabled=!more;return node('div',{class:'pager'},p,n);}
+ async function findCustomers(offset=0){
+  const r=await cmd('customers',{q:val(cSearch),offset});
+  customerResults.replaceChildren(...r.rows.slice(0,50).map(c=>node('div',{class:'pick-row'},node('div',{},txt('strong',c.name),txt('small',c.phone||c.email||'No contact')),button('Select',()=>{customer=c;selected.replaceChildren(txt('strong',c.name),txt('p',c.phone||c.email||'No contact recorded','muted'));address.el.value=c.address||'';confirmed.el.checked=false;}))),...(r.rows.length?[]:[txt('p','No customer found. Add a customer from the Customers page.','muted')]),pagerFor(offset,r.rows.length>50,findCustomers));
+ }
+ async function findProducts(offset=0){
+  const r=await cmd('products',{q:val(pSearch),offset});
+  productResults.replaceChildren(...r.rows.slice(0,50).map(p=>{
+   const add=button('Add',()=>{if(items.has(p.id)){showNotice('This SKU is already in the order. Change the quantity instead.');return;}if(items.size>=50){showNotice('This release supports up to 50 order lines.','error');return;}items.set(p.id,{...p,quantity:1});displayLines();});add.disabled=!p.active||p.available_stock<=0;
+   return node('div',{class:'pick-row'},node('div',{},txt('strong',p.name+' · '+p.sku),txt('small',(p.variant||'Standard')+' · '+money(p.unit_price_minor)+' · '+p.available_stock+' available'+(p.active?'':' · Inactive'))),add);
+  }),...(r.rows.length?[]:[txt('p','No products found. Add catalogue items first.','muted')]),pagerFor(offset,r.rows.length>50,findProducts));
+ }
+ for(const [f,find] of [[cSearch,findCustomers],[pSearch,findProducts]])f.el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();run(()=>find());}});
+ function fulfilmentChanged(){const pickup=fulfilment.el.value==='pickup';address.wrap.hidden=pickup;address.el.required=!pickup;fee.wrap.hidden=pickup;if(pickup)fee.el.value='0';refreshTotals();}
+ fulfilment.el.addEventListener('change',fulfilmentChanged);fee.el.addEventListener('input',refreshTotals);
+ for(const f of [address,source,payment,due,notes])f.el.addEventListener('change',()=>confirmed.el.checked=false);
+ const orderForm=form(async()=>{
+  if(!customer)throw Error('Select a customer before saving.');
+  if(!confirmed.el.checked)throw Error('Confirm the order details first.');
+  const pickup=fulfilment.el.value==='pickup';
+  const lines=[...items.values()];
+  const f=pickup?0:minor(val(fee));orderTotal(lines,f);
+  const p={id,customer_id:customer.id,customer_version:customer.version,source:source.el.value,fulfilment:fulfilment.el.value,delivery_address:pickup?'':val(address),due_on:val(due),notes:val(notes),payment_preference:payment.el.value,delivery_fee_minor:f,confirmed:true,items:lines.map(x=>({product_id:x.id,version:x.version,unit_price_minor:x.unit_price_minor,quantity:x.quantity}))};
+  const result=await cmd('order_create',p);await orderDetail(result.id);showNotice(orderRef(result.order_number)+' accepted. Stock allocated and order saved.','success');
+ },txt('h2','1. Customer'),node('div',{class:'toolbar'},cSearch.wrap,button('Search customers',()=>run(()=>findCustomers()))),customerResults,selected,node('hr',{class:'divider'}),txt('h2','2. Products'),node('div',{class:'toolbar'},pSearch.wrap,button('Search products',()=>run(()=>findProducts()))),productResults,lineBox,node('hr',{class:'divider'}),txt('h2','3. Fulfilment and payment'),grid(source.wrap,fulfilment.wrap),address.wrap,grid(payment.wrap,due.wrap),fee.wrap,notes.wrap,totals,confirmed.wrap,txt('p','The order will allocate stock immediately. Payment preference is not proof of collection. Taxes, discounts, online payment, and post-preparation cancellations are not supported in this release.','fine'),node('div',{class:'actions'},submitButton('Accept and save order'),button('Back to orders',()=>run(()=>list('orders')))));
+ view.replaceChildren(heading('New order','Create a confirmed manual order using approved catalogue prices.'),panel(orderForm));
+ fulfilmentChanged();displayLines();
+ await Promise.all([findCustomers(),findProducts()]);
+}
+async function orderDetail(id){
+ markView('orders');const d=await cmd('order_detail',{order_id:id}),o=d.order;
+ const stage=nextStage(o);
+ const statusActions=[];
+ if(stage)statusActions.push(primary(nextAction(o),()=>run(async()=>{await cmd('order_status',{order_id:id,expected_status:o.status,status:stage});await orderDetail(id);showNotice('Order status updated.','success');})));
+ const cancellation=[];
+ if(o.status==='accepted'&&o.received_minor===0){
+  const reason=input('Cancellation reason',{required:true,maxLength:300});
+  const confirmed=check('Confirm cancellation and release reserved sellable stock.',true);
+  cancellation.push(panel(txt('h2','Cancel unstarted order'),form(async()=>{await cmd('order_status',{order_id:id,expected_status:o.status,status:'cancelled',reason:val(reason)});await orderDetail(id);showNotice('Order cancelled and available stock restored.','success');},reason.wrap,confirmed.wrap,node('button',{type:'submit',class:'danger'},'Cancel order'))));
+ }
+ const collect=[];
+ if(o.status!=='cancelled'&&o.received_minor<o.total_minor){
+  const payId=crypto.randomUUID();
+  const amount=input('Received amount (INR)',{required:true,inputMode:'decimal',placeholder:((o.total_minor-o.received_minor)/100).toFixed(2)});
+  const method=select('Actual collection method',['cash','upi_manual','bank_transfer'],o.payment_preference==='upi_manual'?'upi_manual':o.payment_preference==='bank_transfer'?'bank_transfer':'cash');
+  const ref=input('Transaction / collection reference',{maxLength:160},'Required for UPI and bank transfer. Do not record a screenshot as proof.');
+  const confirm=check('I confirm the amount was actually collected and I have checked the relevant cash or transaction record.',true);
+  const updateRef=()=>{ref.el.required=method.el.value!=='cash';};method.el.addEventListener('change',updateRef);updateRef();
+  collect.push(panel(txt('h2','Record collection'),txt('p','Outstanding: '+money(o.total_minor-o.received_minor)+'. Manual owner confirmation only.','muted'),
+  form(async()=>{const a=minor(val(amount));if(a<=0||a>o.total_minor-o.received_minor)throw Error('Enter a positive amount up to the outstanding balance.');await cmd('collection_add',{id:payId,order_id:id,amount_minor:a,method:method.el.value,reference:val(ref),confirmed:confirm.el.checked});await orderDetail(id);showNotice('Collection recorded.','success');},grid(amount.wrap,method.wrap),ref.wrap,confirm.wrap,submitButton('Save collection'))));
+ }
+ const events=d.events.map(e=>node('li',{},txt('strong',readable(e.action)),txt('p',e.action==='collection_recorded'?money(e.details.amount_minor)+' · Owner confirmed':e.action==='status_changed'?readable(e.details.from)+' → '+readable(e.details.to)+(e.details.reason?' · '+e.details.reason:''):'Order accepted by owner','muted'),node('time',{dateTime:e.created_at},dateTime(e.created_at))));
+ view.replaceChildren(button('← All orders',()=>run(()=>list('orders')),'secondary back'),
+ heading(orderRef(o.order_number),'Accepted '+dateTime(o.created_at)+' · '+readable(o.source),statusActions),
+ panel(node('div',{class:'heading'},node('div',{},txt('p','WORK STATUS','eyebrow'),status(o)),txt('strong',nextAction(o))),node('hr',{class:'divider'}),detail([['Customer',o.customer_name],['Phone',o.customer_phone],['Email',o.customer_email],['Fulfilment',readable(o.fulfilment)],['Promised date',o.due_on],['Delivery address',o.fulfilment==='pickup'?'Pickup':o.delivery_address],['Payment preference',readable(o.payment_preference)],['Notes',o.notes]])),
+ panel(txt('h2','Order items'),table(['Product / SKU','Variant','Quantity','Unit price','Line total'],d.items.map(i=>[node('div',{},txt('strong',i.name),txt('small',i.sku)),i.variant||'—',i.quantity,money(i.unit_price_minor),money(i.line_total_minor)])),node('hr',{class:'divider'}),detail([['Items subtotal',money(o.items_total_minor)],['Delivery fee',money(o.delivery_fee_minor)],['Original order total',money(o.total_minor)],['Owner-recorded collections',money(o.received_minor)],['Outstanding amount',o.status==='cancelled'?'No amount due':money(o.total_minor-o.received_minor)],['Collection status',paymentState(o)]])),
+ ...collect,...cancellation,
+ panel(txt('h2','Collection history'),d.collections.length?table(['Recorded at','Amount','Method','Reference','Evidence'],d.collections.map(p=>[dateTime(p.created_at),money(p.amount_minor),readable(p.method),p.reference||'—','Owner confirmed'])):empty('No collections recorded','The selected payment method is not evidence of receipt.')),
+ panel(txt('h2','Activity history'),node('ol',{class:'timeline'},events)),
+ panel(txt('h2','Documents and after-sales'),txt('p','This is an operational order record, not a tax invoice. Billing, returns, refunds, reviews and courier tracking are planned. Completed work may still have an outstanding balance.','muted')));
+}
+function settings(){
+ view.replaceChildren(heading('Settings','Workspace identity and current feature availability.'),panel(txt('h2','Business profile'),detail([['Business name',workspace.name],['Owner name',workspace.owner_name],['Category',workspace.category],['Currency',workspace.currency],['Timezone',workspace.timezone],['Access','Owner only']]),txt('p','Business-profile editing, multiple locations and staff invitations are not yet available.','fine')),
+ panel(txt('h2','Connections'),...['WhatsApp','Instagram','Gmail','AI / image analysis','Online payment gateway','Billing and invoicing'].map(name=>node('div',{class:'pick-row'},txt('strong',name),txt('span','Not connected','pill')))),panel(txt('h2','Infrastructure'),txt('p','See current Vercel and Supabase connectivity separately.','muted'),node('a',{href:'/status.html'},'Open system status')));
+}
+$('navigation').addEventListener('click',e=>{const b=e.target.closest('button[data-view]');if(b)run(()=>navigate(b.dataset.view));});
+$('logout').addEventListener('click',()=>run(signout));
+// Confirmation redirects may contain provider fragments. Do not persist or forward them.
+if(location.hash&&/access_token|refresh_token|error_description/.test(location.hash))history.replaceState(null,'',location.pathname+location.search);
+run(boot).then(()=>{if(entryPanel.textContent.includes('Checking your session'))renderAuth();});

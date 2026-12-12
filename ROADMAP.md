@@ -1,6 +1,6 @@
 # Orderparthy roadmap
 
-This is a proposed delivery sequence, not a delivery-date commitment. Infrastructure progress is tracked separately below; all merchant-product milestones remain pending. Product documentation defines intended behaviour and does not establish that a feature is implemented or verified.
+This is a proposed delivery sequence, not a delivery-date commitment. Infrastructure progress is tracked separately below; the owner-only manual product-order foundation has been implemented; other milestones remain pending. Product documentation defines intended behaviour and does not establish that a feature is implemented or verified.
 
 The first release should complete one supported transaction cycle. Further channels and workflows have independent acceptance gates. The product vision remains broad business coverage.
 
@@ -106,3 +106,7 @@ The deployment record is maintained in [infrastructure](docs/infrastructure.md).
 **Exit condition:** each advertised capability has implemented behaviour, evidence and a defined operating owner. Expansion does not rely on unrelated custom builds for every merchant.
 
 See [acceptance criteria](docs/acceptance-criteria.md) for the release evidence expected at each applicable stage.
+
+## Current implementation note
+
+The [owner workspace](docs/owner-workspace.md) now provides the first manual product-order slice. Do not mark Phase 2 complete: staff roles, imports, full revision workflows, documents, assignments and real browser authentication verification remain outstanding.

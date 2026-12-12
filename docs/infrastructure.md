@@ -1,6 +1,6 @@
 # Infrastructure and development setup
 
-**Scope:** a backend foundation for Orderparthy. The implemented endpoint verifies that the hosted API can reach Supabase and execute a constant database function. Merchant registration, authentication flows, business records, order handling, channel connections, image analysis, billing and payments remain planned.
+**Scope:** a backend foundation for Orderparthy. The implemented endpoint verifies that the hosted API can reach Supabase and execute a constant database function. The early-access [owner workspace](owner-workspace.md) builds on this foundation. The health endpoint remains a constant connectivity probe.
 
 ## Services
 
@@ -14,7 +14,7 @@
 | Vercel project | [orderparthy](https://vercel.com/manish63018-3859s-projects/orderparthy) |
 | Vercel project ID | `prj_awTydBLeKHQVFYWn3VR92TmO5OON` |
 | Function region | Mumbai, `bom1` |
-| Live setup page | [orderparthy.vercel.app](https://orderparthy.vercel.app) |
+| Live setup page | [orderparthy.vercel.app/status.html](https://orderparthy.vercel.app/status.html) |
 | Health endpoint | [GET /api/health](https://orderparthy.vercel.app/api/health) |
 | Static output | `public/` |
 | Runtime dependencies | None |
