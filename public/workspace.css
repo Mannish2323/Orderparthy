@@ -72,3 +72,8 @@ footer a {display:inline-flex;align-items:center;min-height:44px}
  .kpis {grid-template-columns:1fr}
  .order-line {grid-template-columns:minmax(0,1fr) 78px}
 }
+
+/* Equal-height controls on a wrapped row, including the sign-in/account tabs. */
+.tabs,.heading .actions,.panel .actions {align-items:stretch}
+.heading {align-items:flex-start}
+@media(max-width:720px){.tabs button,.heading .actions button{font-size:14px;padding:10px 12px}}
