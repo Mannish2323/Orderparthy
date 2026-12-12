@@ -6,6 +6,8 @@ Orderparthy is a business automation platform that connects customer enquiries w
 
 **Branch status** — [Automation pilot and setup](docs/automation.md). The owner workspace now includes rules, an inbox, assisted approvals, automatic actions, reporting and founder access controls. Provider adapters require separate authorization and test accounts. Nothing in this branch establishes production or commercial readiness.
 
+**Next steps** — [Pending work, launch sequence and customer flows (Hinglish)](docs/pending-flow.md)
+
 **Hinglish mein:** Business owner apna catalogue, rules aur channels connect karega. Customer ki enquiry se order, booking ya job banegi; owner ko har kaam ki confirmed details, payment position, responsible person aur next action ek jagah milega.
 
 ## The product
