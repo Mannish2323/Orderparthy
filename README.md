@@ -95,3 +95,7 @@ The owner-reviewed [Catalogue Studio](docs/catalogue-studio.md) adds product gro
 ## Private product photos
 
 Catalogue Studio includes an owner-only photo library. See [scope and release gates](docs/product-media.md). AI image analysis is not enabled.
+
+## Catalogue Intelligence
+
+[Owner review and restricted AI pilot](docs/catalogue-intelligence.md): rule-based readiness and an opt-in AI photo suggestion workflow. Live inference remains disabled until pilot activation and spending/privacy gates are approved.

@@ -1,3 +1,4 @@
+import {createCatalogueIntelligence} from './catalogue-intelligence.js';
 import {createProductMedia} from './product-media.js';
 import {createCatalogueStudio} from './catalogue-studio.js';
 import {money,minor,orderRef,readable,nextStage,nextAction,orderTotal} from './workspace-core.js';
@@ -43,6 +44,7 @@ const paymentState=o=>o.status==='cancelled'?'Cancelled':o.received_minor===o.to
 const lookupError=e=>labels[e.code]||e.message||'Request failed.';
 Object.assign(labels,{invalid_catalogue_draft:'Review the catalogue fields and limits.',duplicate_catalogue_field:'A field label or FAQ is duplicated.',duplicate_catalogue_variant:'A proposed SKU is duplicated.',catalogue_variant_limit:'Use at most 20 new SKUs per draft and 50 per group.',catalogue_not_found:'Product group or revision not found.',catalogue_category_required:'Add a category before publishing.',catalogue_variants_required:'Add a sellable SKU before publishing.',catalogue_variant_incomplete:'Enter a unique SKU, positive price and known stock for each new variant.'});
 Object.assign(labels,{media_conflict:'This photo slot is already used or retired. Refresh the library.',media_not_found:'Photo not found in your business.',media_group_limit:'This product group already has eight photo slots.',media_workspace_limit:'Your business has reached its 80-slot photo limit.',media_unavailable:'Photo access is temporarily unavailable.',media_upload_uncertain:'Upload not confirmed. Refresh the library before retrying the same slot.',media_cleanup_pending:'File removal is pending. Refresh and retry cleanup.',media_confirmation_required:'Confirm removal first.',invalid_photo:'The prepared file is not a supported JPEG.',photo_too_large:'The prepared photo exceeds 2 MB.'});
+Object.assign(labels,{ai_disabled:'Live AI is not enabled for this deployment.',ai_not_enabled:'This business is not approved for AI analysis.',ai_consent_required:'Confirm permission to share the selected photo.',ai_cooldown:'Wait at least 60 seconds between attempts.',ai_quota:'The workspace or platform AI allowance is exhausted.',ai_request_used:'This request was already reserved. Do not retry automatically.',ai_photo_unavailable:'The selected stored photo could not be read. The reserved attempt may count.',ai_budget_unavailable:'The AI provider has insufficient credits or budget. Ask the platform owner.',ai_provider_limited:'The AI provider has rate-limited this request. The reserved attempt may count.',invalid_ai_output:'AI returned an incomplete or unsupported suggestion. No catalogue fields changed.',ai_attempt_failed:'AI analysis was not confirmed. The reserved attempt may count. Check readiness before trying again.',ai_unavailable:'AI readiness is temporarily unavailable.'});
 function failure(code){const e=Error(labels[code]||'Request failed.');e.code=code;return e;}
 async function request(action,payload={}){
  const r=await fetch('/api/workspace',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',body:JSON.stringify({action,payload})});
@@ -63,6 +65,16 @@ async function requestMedia(action,id,blob){
  };
  try{return await attempt();}
  catch(e){if(e.code!=='session_required')throw e;if(!refreshInFlight)refreshInFlight=request('refresh').finally(()=>{refreshInFlight=null;});await refreshInFlight;return attempt();}
+}
+async function requestAi(action,payload={}){
+ const attempt=async()=>{
+  const r=await fetch('/api/catalogue-ai',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',body:JSON.stringify({action,...payload})});
+  let data;try{data=await r.json();}catch{throw failure('ai_unavailable');}
+  if(!r.ok)throw failure(data.error||'ai_unavailable');
+  return data;
+ };
+ try{return await attempt();}
+ catch(e){if(action!=='status'||e.code!=='session_required')throw e;if(!refreshInFlight)refreshInFlight=request('refresh').finally(()=>{refreshInFlight=null;});await refreshInFlight;return attempt();}
 }
 async function run(fn,{quiet=false}={}){
  if(busy)return;
@@ -285,7 +297,8 @@ function settings(){
  panel(txt('h2','Connections'),...['WhatsApp','Instagram','Gmail','AI / image analysis','Online payment gateway','Billing and invoicing'].map(name=>node('div',{class:'pick-row'},txt('strong',name),txt('span','Not connected','pill')))),panel(txt('h2','Infrastructure'),txt('p','See current Vercel and Supabase connectivity separately.','muted'),node('a',{href:'/status.html'},'Open system status')));
 }
 const mediaStudio=createProductMedia({node,txt,button,heading,panel,form,submitButton,empty,input,check,val,dateTime,showNotice,cmd,run,markView,view,requestMedia,openGroup:id=>catalogueStudio.open(id)});
-const catalogueStudio=createCatalogueStudio({node,txt,button,primary,heading,panel,form,submitButton,empty,input,area,select,check,val,grid,detail,table,money,dateTime,showNotice,cmd,run,markView,view,listSKUs:()=>list('products'),editSKU:editProduct,openPhotos:id=>mediaStudio.open(id)});
+const intelligenceStudio=createCatalogueIntelligence({node,txt,button,heading,panel,form,submitButton,empty,check,select,detail,showNotice,cmd,run,markView,view,requestAi,openGroup:id=>catalogueStudio.open(id),openPhotos:id=>mediaStudio.open(id),editDraft:(data,ai)=>catalogueStudio.editDraft(data,ai)});
+const catalogueStudio=createCatalogueStudio({node,txt,button,primary,heading,panel,form,submitButton,empty,input,area,select,check,val,grid,detail,table,money,dateTime,showNotice,cmd,run,markView,view,listSKUs:()=>list('products'),editSKU:editProduct,openPhotos:id=>mediaStudio.open(id),openIntelligence:id=>intelligenceStudio.open(id)});
 $('navigation').addEventListener('click',e=>{const b=e.target.closest('button[data-view]');if(b)run(()=>navigate(b.dataset.view));});
 $('logout').addEventListener('click',()=>run(signout));
 // Confirmation redirects may contain provider fragments. Do not persist or forward them.

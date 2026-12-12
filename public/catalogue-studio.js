@@ -1,6 +1,7 @@
+import {applyProposal} from './catalogue-ai-core.js';
 import {TEMPLATES,suggestedFields,draftPayload,publishIssues} from './catalogue-core.js';
 export function createCatalogueStudio(h){
- const {node,txt,button,primary,heading,panel,form,submitButton,empty,input,area,select,check,val,grid,detail,table,money,dateTime,showNotice,cmd,run,markView,view,listSKUs,editSKU,openPhotos}=h;
+ const {node,txt,button,primary,heading,panel,form,submitButton,empty,input,area,select,check,val,grid,detail,table,money,dateTime,showNotice,cmd,run,markView,view,listSKUs,editSKU,openPhotos,openIntelligence}=h;
  const groupLabel=g=>g.published_revision==null?'Draft only':g.draft?'Changes pending':'Published';
  const fmt=v=>v==null||v===''?'Unknown / not provided':v;
  const badge=(label,kind='')=>txt('span',label,'pill '+kind);
@@ -34,14 +35,14 @@ export function createCatalogueStudio(h){
     String(g.variant_count)+' live · '+g.draft_variant_count+' proposed',dateTime(g.updated_at),button('Open',()=>run(()=>open(g.id)))
    ])):empty('No matching product groups','Create a draft using a product name. Existing standalone SKUs are available in Manage all SKUs.',primary('Create draft',()=>run(()=>editDraft()))),
    pager(offset,25,data.rows.length>25,next=>list({q,filter,offset:next}))),
-   panel(txt('h2','AI import readiness'),txt('p','Manual drafts, category fields, approved publication and private product photos are available. Open a saved product group to manage photos. AI extraction, video uploads, bulk imports and customer image matching are not enabled yet.','muted')));
+   panel(txt('h2','AI import readiness'),txt('p','Open a saved product group for private photos and Catalogue Intelligence. Rule-based readiness is available; AI photo suggestions require an approved and enabled pilot. Bulk imports and customer image matching are not connected.','muted')));
  }
  async function open(id,historyOffset=0){return show(await cmd('catalogue_detail',{id,offset:historyOffset}));}
  function show(data){
   markView('products');
   const {group:g,published,variants,history}=data;
   const d=g.draft, title=d?.metadata.name||published.metadata.name;
-  const parts=[back(),heading(title,'Product group · '+groupLabel(g),[primary(d?'Edit draft':'Create revision',()=>run(()=>editDraft(data))),button('Product photos',()=>run(()=>openPhotos(g.id))),button('All SKUs',()=>run(listSKUs))])];
+  const parts=[back(),heading(title,'Product group · '+groupLabel(g),[primary(d?'Edit draft':'Create revision',()=>run(()=>editDraft(data))),button('Product photos',()=>run(()=>openPhotos(g.id))),button('Catalogue Intelligence',()=>run(()=>openIntelligence(g.id))),button('All SKUs',()=>run(listSKUs))])];
   if(published){
    parts.push(panel(txt('p','PUBLISHED / OWNER APPROVED','eyebrow'),txt('h2','Revision '+published.revision),txt('p','Approved '+dateTime(published.approved_at)+'. Unknown fields remain unknown. This is internal catalogue publication, not a public storefront.','muted')));
    parts.push(metaPanel(published.metadata,'Current published information'));
@@ -71,9 +72,10 @@ export function createCatalogueStudio(h){
   const r=await cmd('catalogue_revision',{id,revision:rev});markView('products');
   view.replaceChildren(button('← Current group',()=>run(()=>open(id)),'secondary back'),heading('Approved revision '+r.revision,'Historical snapshot · '+dateTime(r.approved_at)),metaPanel(r.metadata,'Approved product information'),panel(txt('h2','SKUs added in this revision'),txt('p','Initial approved values only — not current inventory or prices.','muted'),proposedVariants(r.added_variants)));
  }
- async function editDraft(data=null){
+ async function editDraft(data=null,ai=null){
   markView('products');const g=data?.group,id=g?.id||crypto.randomUUID();
-  const initial=g?.draft||{metadata:data?.published?.metadata||{name:'',category:'',template:'general',specifications:[],faqs:[]},new_variants:[]};
+  let initial=g?.draft||{metadata:data?.published?.metadata||{name:'',category:'',template:'general',specifications:[],faqs:[]},new_variants:[]};
+  if(ai)initial=applyProposal(initial,ai.proposal,ai.selection);
   const m=initial.metadata;
   const name=input('Product group name',{required:true,maxLength:160,value:m.name||'',placeholder:'e.g. Classic cotton shirt'});
   const category=input('Product category',{maxLength:120,value:m.category||'',placeholder:'Any product category'},'Required before publication. Free-text category; not limited to the templates.');
@@ -114,7 +116,7 @@ export function createCatalogueStudio(h){
   node('hr',{class:'divider'}),txt('h2','2. Product knowledge'),txt('p','Templates suggest labels, not facts. Add custom fields for any industry.','muted'),node('div',{class:'actions'},button('Add suggested fields',apply),button('+ Custom field',()=>addPair('spec'))),specBox,txt('h3','Frequently asked questions'),button('+ Add FAQ',()=>addPair('faq')),faqBox,
   node('hr',{class:'divider'}),txt('h2','3. New sellable SKUs'),txt('p','One SKU per sellable variant. Existing SKUs are not copied into drafts: manage live values from the group page.','muted'),data?.variants.length?txt('p',data.variants.length+' existing SKU(s) will remain unchanged.','fine'):null,button('+ Add proposed SKU',()=>addVariant()),variantBox,
   node('hr',{class:'divider'}),txt('p','Saving a draft never activates new SKUs or changes existing stock.','fine'),node('div',{class:'actions'},submitButton('Save draft for review'),button('Cancel',()=>run(()=>g?open(g.id):list()))));
-  view.replaceChildren(back(),heading(g?'Edit product draft':'New product draft','Start with a name. Complete the information when you know it.'),panel(f));
+  view.replaceChildren(back(),heading(g?'Edit product draft':'New product draft','Start with a name. Complete the information when you know it.'),...(ai?[panel(txt('p','UNSAVED / SELECTED AI SUGGESTIONS','eyebrow'),txt('p','Review and correct the prefilled values. Save this draft, then explicitly approve publication. No AI output is automatically published.','muted'))]:[]),panel(f));
  }
  async function stockHistory(product,offset=0){
   markView('products');const r=await cmd('stock_history',{product_id:product.id,offset}),rows=r.rows.slice(0,50);

@@ -24,3 +24,7 @@ Secure private product media, owner-verified bulk imports, actual AI extraction 
 ## Private photo library extension
 
 The [private photo module](product-media.md) now attaches owner-managed reference JPEGs to saved product groups, separately from approved product metadata. Actual authenticated Storage I/O remains an end-to-end release gate.
+
+## Catalogue Intelligence pilot
+
+The [readiness and AI proposal workflow](catalogue-intelligence.md) is available as an owner review module. Live inference is disabled by default; the independent readiness checks are rule-based.

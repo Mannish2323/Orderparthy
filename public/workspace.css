@@ -23,3 +23,6 @@
 .photo-preview p{font-size:13px;margin:0}
 .field input[type=file]{padding:9px;font-size:14px}
 .field input[type=file]::file-selector-button{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:6px;padding:8px;margin-right:8px;cursor:pointer}
+
+/* AI pilot uses the existing photo preview and catalogue review controls. */
+.ai-photo-preview{max-width:440px;aspect-ratio:4/3}

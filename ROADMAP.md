@@ -126,3 +126,10 @@ See [Catalogue Studio](docs/catalogue-studio.md). This is an additive Phase 2 in
 - [ ] AI image analysis, approved image provenance, customer image matching and bulk imports.
 
 See [Private product photos](docs/product-media.md).
+
+### Catalogue intelligence increment
+
+- [x] Rule-based catalogue readiness, opt-in photo proposal API, response validation, owner selection and editable draft handoff.
+- [x] Durable pilot allowlist and usage-attempt controls.
+- [ ] Configure approved Gateway budget and pilot activation, verify actual model request and end-to-end flow.
+- [ ] Field-level provenance, multiple photo analysis, reviewed bulk import, knowledge base and customer image matching.

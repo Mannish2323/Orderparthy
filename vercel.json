@@ -19,6 +19,10 @@
     "api/media.js": {
       "maxDuration": 30,
       "excludeFiles": "{test,docs,supabase}/**"
+    },
+    "api/catalogue-ai.js": {
+      "maxDuration": 60,
+      "excludeFiles": "{test,docs,supabase}/**"
     }
   },
   "headers": [
