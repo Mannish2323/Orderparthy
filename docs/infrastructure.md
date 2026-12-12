@@ -50,7 +50,7 @@ The URL and key belong in Vercel environment configuration. The production healt
 
 The protected `feature/automation-engine` pilot shares the prelaunch Supabase project with the live site. Its accounts, storage, orders and inventory are shared. Use synthetic data only. No other preview or local environment should receive these credentials. Before accepting real customers, move the pilot to an isolated project, revoke the shared worker login and retire deployments carrying that login. An unconfigured preview returns 503 from the health endpoint.
 
-On a preview with `OP_ENGINE_DATABASE_URL`, the probe also verifies the TLS worker connection, transaction role, empty workspace scope and job read permission. It returns `worker: connected` on success. A worker failure returns HTTP 503 even if the Data API connects. The check never selects a merchant or runs a job. The production probe remains unchanged. See the [worker setup](automation.md#database-and-process-configuration).
+On a preview with `OP_ENGINE_DATABASE_URL`, the probe also verifies the TLS worker connection, transaction role, empty workspace scope and job read permission. It returns `worker: connected` on success. A worker failure returns HTTP 503 even if the Data API connects. The check never selects a merchant or runs a job. The production probe remains unchanged. On this pilot branch, the Vercel preview build runs the same read-only check and verifies that live connections and scheduling are disabled. See the [worker setup](automation.md#database-and-process-configuration).
 
 Use `.env.example` as the template for a gitignored `.env.local` containing your own development values.
 
