@@ -68,3 +68,14 @@ test('invalid configuration and upstream exception cannot disclose provider data
  const b=createWorkspaceHandler({env,fetchImpl:()=>{throw Error('private');}});
  assert.deepEqual(await(await b(req('bootstrap',{},{cookie:'__Host-op_access=access.test'}))).json(),{error:'network_unavailable'});
 });
+
+test('catalogue uses the same authenticated RPC and safe publication errors',async()=>{
+ const handler=createWorkspaceHandler({env,fetchImpl:async(url,init)=>{
+  assert.equal(url.pathname,'/rest/v1/rpc/orderparthy_owner_command');
+  assert.equal(init.headers.Authorization,'Bearer access.test');
+  assert.deepEqual(JSON.parse(init.body),{a:'catalogue_publish',p:{id:'group',expected_version:2,confirmed:true}});
+  return stub(400,{message:'catalogue_variant_incomplete',code:'22023'});
+ }});
+ const response=await handler(req('catalogue_publish',{id:'group',expected_version:2,confirmed:true},{cookie:'__Host-op_access=access.test'}));
+ assert.equal(response.status,409);assert.deepEqual(await response.json(),{error:'catalogue_variant_incomplete'});
+});

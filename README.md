@@ -87,3 +87,7 @@ Contributions should follow [CONTRIBUTING.md](CONTRIBUTING.md). Licensing has no
 ## Early-access owner workspace
 
 [Open Orderparthy](https://orderparthy.vercel.app). The owner-only manual order workspace is implemented; read [current scope, verification and limitations](docs/owner-workspace.md). The infrastructure page remains available at [/status.html](https://orderparthy.vercel.app/status.html). External messaging, AI and financial integrations are planned, not connected. Email-confirmation delivery and a complete real sign-in test remain release gates.
+
+## Catalogue Studio
+
+The owner-reviewed [Catalogue Studio](docs/catalogue-studio.md) adds product groups, draft/revision publication, flexible specifications, FAQs, variant SKUs and stock balance history. AI and media imports remain planned.

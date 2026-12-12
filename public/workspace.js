@@ -1,3 +1,4 @@
+import {createCatalogueStudio} from './catalogue-studio.js';
 import {money,minor,orderRef,readable,nextStage,nextAction,orderTotal} from './workspace-core.js';
 
 const $=id=>document.getElementById(id);
@@ -39,6 +40,7 @@ const status=o=>txt('span',readable(o.status),'pill '+o.status);
 const dateTime=v=>v?new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'}).format(new Date(v)):'Not recorded';
 const paymentState=o=>o.status==='cancelled'?'Cancelled':o.received_minor===o.total_minor?'Paid (owner recorded)':o.received_minor>0?'Partially collected':'Unpaid';
 const lookupError=e=>labels[e.code]||e.message||'Request failed.';
+Object.assign(labels,{invalid_catalogue_draft:'Review the catalogue fields and limits.',duplicate_catalogue_field:'A field label or FAQ is duplicated.',duplicate_catalogue_variant:'A proposed SKU is duplicated.',catalogue_variant_limit:'Use at most 20 new SKUs per draft and 50 per group.',catalogue_not_found:'Product group or revision not found.',catalogue_category_required:'Add a category before publishing.',catalogue_variants_required:'Add a sellable SKU before publishing.',catalogue_variant_incomplete:'Enter a unique SKU, positive price and known stock for each new variant.'});
 function failure(code){const e=Error(labels[code]||'Request failed.');e.code=code;return e;}
 async function request(action,payload={}){
  const r=await fetch('/api/workspace',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',body:JSON.stringify({action,payload})});
@@ -104,7 +106,7 @@ async function navigate(name){
  if(name==='overview')return overview();
  if(name==='orders')return list('orders');
  if(name==='customers')return list('customers');
- if(name==='products')return list('products');
+ if(name==='products')return catalogueStudio.list();
  if(name==='settings')return settings();
 }
 function table(heads,rows){
@@ -131,11 +133,11 @@ async function overview(){
  kpi('Completed orders',s.completed,'Work completed'),
  kpi('Cancelled orders',s.cancelled,'Unpaid orders cancelled')),
  panel(txt('h2','Your next steps'),txt('p','Customers: '+s.customers+' · Active catalogue items: '+s.products+' · Non-cancelled orders: '+s.orders,'muted'),
- node('div',{class:'actions'},button('Add customer',()=>run(()=>editCustomer())),button('Add product',()=>run(()=>editProduct())),button('All orders',()=>run(()=>navigate('orders'))))),
+ node('div',{class:'actions'},button('Add customer',()=>run(()=>editCustomer())),button('Add product draft',()=>run(()=>catalogueStudio.editDraft())),button('All orders',()=>run(()=>navigate('orders'))))),
  panel(txt('h2','Recent orders'),recent.rows.length?orderRows(recent.rows.slice(0,5)):empty('No orders yet','Add a customer and an available product to create the first order.',primary('Create an order',()=>run(newOrder)))),
  panel(txt('h2','Automation readiness'),txt('p','WhatsApp, Instagram, Gmail, image analysis, online payments and statutory billing are not connected. The current release records manual business operations.','muted')));
 }
-const kindTitle={orders:'Orders',customers:'Customers',products:'Catalogue'};
+const kindTitle={orders:'Orders',customers:'Customers',products:'Sellable SKUs'};
 async function list(kind,{q='',offset=0,filter='all'}={}){
  markView(kind);
  const result=await cmd(kind,{q,offset,status:filter}),rows=result.rows.slice(0,50),more=result.rows.length>50;
@@ -144,14 +146,14 @@ async function list(kind,{q='',offset=0,filter='all'}={}){
  const reload=()=>list(kind,{q:val(search),filter:statusFilter.el.value,offset:0});
  const searchForm=node('form',{class:'toolbar',on:{submit:e=>{e.preventDefault();run(reload);}}},search.wrap,kind==='orders'?statusFilter.wrap:null,submitButton('Search'));
  const add=kind==='orders'?()=>newOrder():kind==='customers'?()=>editCustomer():()=>editProduct();
- const label=kind==='orders'?'New order':kind==='customers'?'Add customer':'Add product';
+ const label=kind==='orders'?'New order':kind==='customers'?'Add customer':'Add standalone SKU';
  let records;
  if(kind==='orders')records=rows.length?orderRows(rows):empty('No matching orders','Try a different search or create your first order.');
  if(kind==='customers')records=rows.length?table(['Customer','Contact','Address','Action'],rows.map(c=>[txt('strong',c.name),node('div',{},c.phone||'No phone',txt('small',c.email||'No email')),c.address||'Not recorded',button('Edit',()=>run(()=>editCustomer(c)))])):empty('No matching customers','Add a customer to record their order.');
  if(kind==='products')records=rows.length?table(['Product / SKU','Variant','Unit price','Available stock','Status','Action'],rows.map(p=>[node('div',{},txt('strong',p.name),txt('small',p.sku)),p.variant||'—',money(p.unit_price_minor),p.available_stock,txt('span',p.active?'Active':'Inactive','pill'),button('Edit',()=>run(()=>editProduct(p)))])):empty('No matching products','Add a product and its available stock.');
  const prev=button('Previous',()=>run(()=>list(kind,{q,filter,offset:Math.max(0,offset-50)})));prev.disabled=offset===0;
  const next=button('Next',()=>run(()=>list(kind,{q,filter,offset:offset+50})));next.disabled=!more;
- view.replaceChildren(heading(kindTitle[kind],kind==='orders'?'All accepted manual orders and their operational state.':kind==='customers'?'Customer records are separate from channel identities.':'One SKU per sellable product or variant. Stock is available stock, excluding accepted orders.',[primary('+ '+label,()=>run(add))]),panel(searchForm,records,node('div',{class:'pager'},prev,txt('span',rows.length?String(offset+1)+'–'+String(offset+rows.length)+' records shown':'0 records','muted'),next)));
+ view.replaceChildren(heading(kindTitle[kind],kind==='orders'?'All accepted manual orders and their operational state.':kind==='customers'?'Customer records are separate from channel identities.':'One SKU per sellable product or variant. Stock is available stock, excluding accepted orders.',[...(kind==='products'?[button('Product groups',()=>run(()=>catalogueStudio.list()))]:[]),primary('+ '+label,()=>run(add))]),panel(searchForm,records,node('div',{class:'pager'},prev,txt('span',rows.length?String(offset+1)+'–'+String(offset+rows.length)+' records shown':'0 records','muted'),next)));
 }
 async function editCustomer(c){
  const id=c?.id||crypto.randomUUID();
@@ -169,7 +171,7 @@ async function editProduct(p){
  const price=input('Unit price (INR)',{required:true,inputMode:'decimal',value:p?(p.unit_price_minor/100).toFixed(2):'',placeholder:'299.00'});
  const stock=input('Available stock',{type:'number',required:true,min:0,max:1000000,step:1,value:p?.available_stock??0},'Count only sellable stock not already allocated to accepted orders.');
  const active=check('Product is available for new orders',false,p?.active??true);
- view.replaceChildren(heading(p?'Edit product':'Add product','Each variant uses its own SKU. Existing order snapshots are preserved.'),panel(form(async()=>{const amount=minor(val(price));if(amount<1)throw Error('Price must be greater than zero.');await cmd('product_save',{id,sku:val(sku),name:val(name),variant:val(variant),unit_price_minor:amount,available_stock:Number(val(stock)),active:active.el.checked,...(p?{version:p.version}:{})});await list('products');showNotice('Catalogue item saved.','success');},grid(sku.wrap,name.wrap),variant.wrap,grid(price.wrap,stock.wrap),active.wrap,node('div',{class:'actions'},submitButton('Save product'),button('Cancel',()=>run(()=>list('products')))))));
+ view.replaceChildren(heading(p?'Manage SKU':'Add standalone SKU','Each variant uses its own SKU. Existing order snapshots are preserved.',[...(p?[button('Inventory history',()=>run(()=>catalogueStudio.stockHistory(p)))]:[]),button('Product groups',()=>run(()=>catalogueStudio.list()))]),panel(form(async()=>{const amount=minor(val(price));if(amount<1)throw Error('Price must be greater than zero.');await cmd('product_save',{id,sku:val(sku),name:val(name),variant:val(variant),unit_price_minor:amount,available_stock:Number(val(stock)),active:active.el.checked,...(p?{version:p.version}:{})});await list('products');showNotice('Catalogue item saved.','success');},grid(sku.wrap,name.wrap),variant.wrap,grid(price.wrap,stock.wrap),active.wrap,node('div',{class:'actions'},submitButton('Save product'),button('Cancel',()=>run(()=>list('products')))))));
 }
 async function newOrder(){
  markView('orders');const id=crypto.randomUUID(),items=new Map();let customer=null;
@@ -270,6 +272,7 @@ function settings(){
  view.replaceChildren(heading('Settings','Workspace identity and current feature availability.'),panel(txt('h2','Business profile'),detail([['Business name',workspace.name],['Owner name',workspace.owner_name],['Category',workspace.category],['Currency',workspace.currency],['Timezone',workspace.timezone],['Access','Owner only']]),txt('p','Business-profile editing, multiple locations and staff invitations are not yet available.','fine')),
  panel(txt('h2','Connections'),...['WhatsApp','Instagram','Gmail','AI / image analysis','Online payment gateway','Billing and invoicing'].map(name=>node('div',{class:'pick-row'},txt('strong',name),txt('span','Not connected','pill')))),panel(txt('h2','Infrastructure'),txt('p','See current Vercel and Supabase connectivity separately.','muted'),node('a',{href:'/status.html'},'Open system status')));
 }
+const catalogueStudio=createCatalogueStudio({node,txt,button,primary,heading,panel,form,submitButton,empty,input,area,select,check,val,grid,detail,table,money,dateTime,showNotice,cmd,run,markView,view,listSKUs:()=>list('products'),editSKU:editProduct});
 $('navigation').addEventListener('click',e=>{const b=e.target.closest('button[data-view]');if(b)run(()=>navigate(b.dataset.view));});
 $('logout').addEventListener('click',()=>run(signout));
 // Confirmation redirects may contain provider fragments. Do not persist or forward them.

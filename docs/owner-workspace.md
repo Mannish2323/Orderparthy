@@ -19,3 +19,7 @@ Database assertions executed with two synthetic authenticated owners inside a ro
 
 ## Limitations
 One workspace and owner per account, INR, integer product quantity, fixed catalogue prices, one manual full-order fulfilment, no changes to accepted order scope, no automatic refunds or returns, no tax/discount/issuer setup, no actual online gateway, no staff roles, no external channels, AI, image analysis, appointment or custom quote workflows. A manual collection is not a verified bank payment. No demo data is generated. Real customer records must only be entered after appropriate pilot/privacy approval.
+
+## Catalogue Studio extension
+
+The [advanced catalogue slice](catalogue-studio.md) adds owner-approved product group drafts, metadata revisions, new variant SKUs and stock history. Existing product and order operations remain compatible. Images and AI imports are not enabled.

@@ -110,3 +110,11 @@ See [acceptance criteria](docs/acceptance-criteria.md) for the release evidence 
 ## Current implementation note
 
 The [owner workspace](docs/owner-workspace.md) now provides the first manual product-order slice. Do not mark Phase 2 complete: staff roles, imports, full revision workflows, documents, assignments and real browser authentication verification remain outstanding.
+
+### Advanced catalogue increment
+
+- [x] Add group-level draft and published metadata, versioned approval, flexible specification/FAQ templates, new variant SKU publication and inventory balance history.
+- [ ] Private multi-image storage and validation; reviewed bulk imports.
+- [ ] AI extraction with provenance, knowledge search, customer image matching and live channels.
+
+See [Catalogue Studio](docs/catalogue-studio.md). This is an additive Phase 2 increment; it does not complete Phase 2 or any later phase.

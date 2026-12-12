@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {suggestedFields,parseStock,parseDraftPrice,normalizePairs,draftPayload,publishIssues} from '../public/catalogue-core.js';
+const metadata={name:' Shirt ',category:'Clothing',template:'clothing',specifications:[{label:'Fabric',value:''}],faqs:[]};
+test('templates provide labels only and do not overwrite existing fields',()=>{const rows=suggestedFields('clothing',[{label:'fabric',value:'Cotton'}]);assert.ok(rows.length);assert.ok(rows.every(x=>x.value===null));assert.ok(!rows.some(x=>x.label==='Fabric'));});
+test('stock zero is not missing, prices use exact paise',()=>{assert.equal(parseStock(''),null);assert.equal(parseStock('0'),0);assert.equal(parseDraftPrice('799.95'),79995);assert.equal(parseDraftPrice(''),null);assert.throws(()=>parseStock('1.5'));assert.throws(()=>parseDraftPrice('0'));});
+test('draft preserves unknown values and checks readiness separately',()=>{const d=draftPayload({metadata,variants:[{id:'x',sku:' shirt-m ',variant:'M',price:'',stock:'0'}]});assert.equal(d.metadata.name,'Shirt');assert.equal(d.metadata.specifications[0].value,null);assert.equal(d.new_variants[0].sku,'SHIRT-M');assert.equal(d.new_variants[0].available_stock,0);assert.equal(d.new_variants[0].unit_price_minor,null);assert.deepEqual(publishIssues(d),['SHIRT-M: price is missing.']);});
+test('name only draft can save but cannot publish without a SKU',()=>{const d=draftPayload({metadata:{...metadata,category:''},variants:[]});assert.equal(d.metadata.category,null);assert.equal(publishIssues(d).length,2);});
+test('duplicate fields and SKU codes rejected case-insensitively',()=>{assert.throws(()=>normalizePairs([{label:'Fabric',value:'A'},{label:' fabric ',value:'B'}],'label','value'));assert.throws(()=>draftPayload({metadata,variants:[{id:'1',sku:'sku',price:'1',stock:'1'},{id:'2',sku:'SKU',price:'1',stock:'1'}]}));});
+test('metadata revision can publish without adding new SKUs',()=>{const d=draftPayload({metadata,variants:[]});assert.deepEqual(publishIssues(d,2),[]);assert.equal(publishIssues(d,51).length,1);});
