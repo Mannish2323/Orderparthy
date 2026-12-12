@@ -9,7 +9,7 @@
   },
   "scripts": {
     "test": "node --test",
-    "check": "node --check api/health.js && node --check lib/health.js && node --check public/status.js && node --check api/workspace.js && node --check lib/workspace-api.js && node --check public/workspace.js && node --check public/workspace-core.js",
+    "check": "node --check api/health.js && node --check lib/health.js && node --check public/status.js && node --check api/workspace.js && node --check lib/workspace-api.js && node --check public/workspace.js && node --check public/workspace-core.js && node --check public/intro.js",
     "build": "npm run check"
   }
 }

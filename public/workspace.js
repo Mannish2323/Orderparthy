@@ -53,7 +53,7 @@ async function cmd(action,payload={}){
 async function run(fn,{quiet=false}={}){
  if(busy)return;
  busy=true;if(!quiet)showNotice();
- const buttons=[...document.querySelectorAll('button')].filter(b=>!b.disabled);
+ const buttons=[...document.querySelectorAll('button')].filter(b=>!b.disabled&&!b.closest('#brand-intro'));
  for(const b of buttons)b.disabled=true;
  view.setAttribute('aria-busy','true');
  try{await fn();}
