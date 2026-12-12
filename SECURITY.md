@@ -1,6 +1,6 @@
 # Security
 
-Orderparthy contains product specifications and a minimal infrastructure foundation. The public health endpoint can execute only a constant, read-only database probe using a publishable API key. The merchant application and its security controls are not yet implemented; this setup is not ready to accept customer orders or personal data.
+The [automation pilot](docs/automation.md) uses scoped database access, private worker credentials and opt-in provider mappings. The public health endpoint executes only a constant database probe. Keep real customer data out of test environments. Live provider testing, operational reviews and commercial readiness checks remain open.
 
 ## Reporting a concern
 

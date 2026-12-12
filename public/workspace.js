@@ -1,3 +1,4 @@
+import {createAutomation} from './automation.js';
 import {createOwnerControls} from './owner-controls.js';
 import {fetchJson,requestErrorText} from './workspace-request.js';
 import {createCatalogueIntelligence} from './catalogue-intelligence.js';
@@ -42,16 +43,17 @@ const grid=(...children)=>node('div',{class:'form-grid'},children);
 const detail=(fields)=>node('dl',{class:'details'},fields.map(([label,value])=>node('div',{},txt('dt',label),txt('dd',value===null||value===undefined||value===''?'Not recorded':value))));
 const status=o=>txt('span',readable(o.status),'pill '+o.status);
 const dateTime=v=>v?new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'}).format(new Date(v)):'Not recorded';
-const paymentState=o=>o.status==='cancelled'?'Cancelled':o.received_minor===o.total_minor?'Paid (owner recorded)':o.received_minor>0?'Partially collected':'Unpaid';
+const paymentState=o=>o.status==='cancelled'?'Cancelled':o.received_minor===o.total_minor?'Paid':o.received_minor>0?'Partially collected':'Unpaid';
 const lookupError=e=>requestErrorText(e,labels);
 Object.assign(labels,{invalid_catalogue_draft:'Review the catalogue fields and limits.',duplicate_catalogue_field:'A field label or FAQ is duplicated.',duplicate_catalogue_variant:'A proposed SKU is duplicated.',catalogue_variant_limit:'Use at most 20 new SKUs per draft and 50 per group.',catalogue_not_found:'Product group or revision not found.',catalogue_category_required:'Add a category before publishing.',catalogue_variants_required:'Add a sellable SKU before publishing.',catalogue_variant_incomplete:'Enter a unique SKU, positive price and known stock for each new variant.'});
 Object.assign(labels,{media_conflict:'This photo slot is already used or retired. Refresh the library.',media_not_found:'Photo not found in your business.',media_group_limit:'This product group already has eight photo slots.',media_workspace_limit:'Your business has reached its 80-slot photo limit.',media_unavailable:'Photo access is temporarily unavailable.',media_upload_uncertain:'Upload not confirmed. Refresh the library before retrying the same slot.',media_cleanup_pending:'File removal is pending. Refresh and retry cleanup.',media_confirmation_required:'Confirm removal first.',invalid_photo:'The prepared file is not a supported JPEG.',photo_too_large:'The prepared photo exceeds 2 MB.'});
 Object.assign(labels,{ai_disabled:'Live AI is not enabled for this deployment.',ai_not_enabled:'This business is not approved for AI analysis.',ai_consent_required:'Confirm permission to share the selected photo.',ai_cooldown:'Wait at least 60 seconds between attempts.',ai_quota:'The workspace or platform AI allowance is exhausted.',ai_request_used:'This request was already reserved. Do not retry automatically.',ai_photo_unavailable:'The selected stored photo could not be read. The reserved attempt may count.',ai_budget_unavailable:'The AI provider has insufficient credits or budget. Ask the platform owner.',ai_provider_limited:'The AI provider has rate-limited this request. The reserved attempt may count.',invalid_ai_output:'AI returned an incomplete or unsupported suggestion. No catalogue fields changed.',ai_attempt_failed:'AI analysis was not confirmed. The reserved attempt may count. Check readiness before trying again.',ai_unavailable:'AI readiness is temporarily unavailable.'});
 Object.assign(labels,{invalid_request:'Review the request and try again.',origin_not_allowed:'This request was blocked. Reload the official Orderparthy page and sign in again.',json_required:'The request format was not accepted. Reload the page.',request_too_large:'This request is too large. Reduce the amount of data and try again.',access_denied:'Your account does not have access to this record or action.',workspace_required:'Create a business workspace before continuing.',unexpected_auth_response:'Sign-in could not be confirmed. Try again or contact the project owner.',request_timeout:'The request timed out. Check whether any changes were saved before retrying.',media_confirmation_required:'Confirm removal first.',unknown_action:'This screen may be outdated. Reload the page and try again.'});
 Object.assign(labels,{invalid_quantity_settings:'Check the physical stock, unit and quantity settings.',stock_reason_required:'Enter a reason for this physical stock adjustment.',stock_below_allocated:'Physical stock cannot be lower than reserved and committed stock.',selling_unit_locked:'The selling unit cannot change when stock or order history exists.',automation_limit_below_usage:'The automation limit cannot be below already allocated or used units.',automation_limit_reached:'The automation quantity allowance is exhausted.',quantity_out_of_range:'Quantity does not match the SKU minimum, maximum or step.',full_payment_required:'The current checkout requires full outstanding payment before work. COD and partial collection are not supported in this release.',reservation_expired:'The stock reservation has expired. Refresh the order before making another commitment.',invalid_knowledge:'Review business knowledge fields and their limits.',duplicate_knowledge_question:'Each question must be unique.',knowledge_incomplete:'Complete or remove unanswered entries before publishing.',invalid_automation_settings:'Only manual or assisted dry-run rules are supported.',automation_event_not_found:'This order event is not available in your workspace.'});
+Object.assign(labels,{engine_unavailable:'Automation needs a working database connection and the latest migration. Your manual workspace is still available.',feature_locked:'This feature needs founder approval, an active provider or owner consent.',takeover_required:'Take over this conversation before replying.',invalid_automation_settings:'Review operating hours, rules and numeric limits.'});
 function failure(code){const e=Error(Object.hasOwn(labels,code)?labels[code]:'Request failed. Please reload the page or try again.');e.code=code;return e;}
 async function request(action,payload={}){
- return fetchJson('/api/workspace',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',body:JSON.stringify({action,payload})},{makeError:failure,fallback:'workspace_unavailable',timeoutMs:22000});
+ return fetchJson(action.startsWith('engine_')?'/api/automation':'/api/workspace',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',body:JSON.stringify({action,payload})},{makeError:failure,fallback:'workspace_unavailable',timeoutMs:22000});
 }
 async function cmd(action,payload={}){
  try{return (await request(action,payload)).data;}
@@ -139,7 +141,16 @@ async function navigate(name){
   if(name==='customers')return await list('customers');
   if(name==='products')return await catalogueStudio.list();
   if(name==='knowledge')return await ownerControls.knowledge();
-  if(name==='automation')return await ownerControls.automation();
+  if(name==='automation'){
+   try{return await automation.studio();}
+   catch(e){
+    if(e.code!=='engine_unavailable')throw e;
+    await ownerControls.automation();
+    showNotice('Execution controls are unavailable. Showing the original order previews. Check the worker connection and migration.','error');
+    return;
+   }
+  }
+  if(name==='inbox')return await automation.inbox();
   if(name==='settings')return settings();
  }catch(e){
   if(e.code!=='session_required'){
@@ -153,7 +164,7 @@ function table(heads,rows){
 }
 function orderRows(rows){
  return table(['Order / items','Customer','Work status','Total / due','Due date','Next action'],rows.map(o=>[
- node('div',{},button(orderRef(o.order_number),()=>run(()=>orderDetail(o.id)),'link-button'),txt('small',o.item_summary),txt('small',readable(o.source))),
+ node('div',{},button(orderRef(o.order_number),()=>run(()=>orderDetail(o.id)),'link-button'),txt('small',o.item_summary),txt('small',o.allocation_channel==='automation'?'Chat automation':readable(o.source))),
  node('div',{},txt('strong',o.customer_name),txt('small',o.customer_phone||o.customer_email||'No contact recorded')),
  node('div',{},status(o),txt('small',paymentState(o))),
  node('div',{class:'numeric'},txt('strong',money(o.total_minor)),txt('small',o.status==='cancelled'?'No amount due':money(o.total_minor-o.received_minor)+' due')),
@@ -161,12 +172,12 @@ function orderRows(rows){
  ]));
 }
 async function overview(){
- const [s,recent]=await Promise.all([cmd('overview'),cmd('orders',{offset:0,q:'',status:'all'})]);
+ const [s,recent,engine]=await Promise.all([cmd('overview'),cmd('orders',{offset:0,q:'',status:'all'}),cmd('engine_get').catch(()=>null)]);
  const kpi=(label,value,desc)=>node('article',{class:'kpi'},txt('small',label),txt('strong',value),txt('span',desc));
  view.replaceChildren(heading('Overview','All-time business records · Asia/Kolkata', [primary('+ New order',()=>run(newOrder))]),
  node('div',{class:'kpis'},
  kpi('Booked order value',money(s.booked_minor),'Accepted, non-cancelled orders'),
- kpi('Recorded collections',money(s.collected_minor),'Owner-confirmed, not bank verified'),
+ kpi('Recorded collections',money(s.collected_minor),'Manual and verified collections'),
  kpi('Outstanding amount',money(s.outstanding_minor),'Non-cancelled orders'),
  kpi('Open orders',s.open,'Accepted through dispatched'),
  kpi('Completed orders',s.completed,'Work completed'),
@@ -174,7 +185,7 @@ async function overview(){
  panel(txt('h2','Your next steps'),txt('p','Customers: '+s.customers+' · Active catalogue items: '+s.products+' · Non-cancelled orders: '+s.orders,'muted'),
  node('div',{class:'actions'},button('Add customer',()=>run(()=>editCustomer())),button('Add product draft',()=>run(()=>catalogueStudio.editDraft())),button('All orders',()=>run(()=>navigate('orders'))))),
  panel(txt('h2','Recent orders'),recent.rows.length?orderRows(recent.rows.slice(0,5)):empty('No orders yet','Add a customer and an available product to create the first order.',primary('Create an order',()=>run(newOrder)))),
- panel(txt('h2','Automation readiness'),txt('p','WhatsApp, Instagram, Gmail, image analysis, online payments and statutory billing are not connected. The current release records manual business operations.','muted')));
+ panel(txt('h2','Customer conversations'),engine?txt('p',engine.counts.review+' awaiting approval · '+engine.counts.failures+' exceptions · '+engine.counts.human+' human takeovers','muted'):null,node('div',{class:'actions'},button('Open inbox',()=>run(()=>automation.inbox())),button('Approvals and exceptions',()=>run(()=>automation.studio('review'))),button('Quotes and bookings',()=>run(()=>automation.studio('records'))))));
 }
 const kindTitle={orders:'Orders',customers:'Customers',products:'Sellable SKUs'};
 async function list(kind,{q='',offset=0,filter='all'}={}){
@@ -192,7 +203,7 @@ async function list(kind,{q='',offset=0,filter='all'}={}){
  if(kind==='products')records=rows.length?table(['Product / SKU','Variant','Unit price','Available stock','Status','Action'],rows.map(p=>[node('div',{},txt('strong',p.name),txt('small',p.sku)),p.variant||'—',money(p.unit_price_minor),p.available_stock,txt('span',p.active?'Active':'Inactive','pill'),button('Edit',()=>run(()=>editProduct(p)))])):empty('No matching products','Add a product and its available stock.');
  const prev=button('Previous',()=>run(()=>list(kind,{q,filter,offset:Math.max(0,offset-50)})));prev.disabled=offset===0;
  const next=button('Next',()=>run(()=>list(kind,{q,filter,offset:offset+50})));next.disabled=!more;
- view.replaceChildren(heading(kindTitle[kind],kind==='orders'?'All accepted manual orders and their operational state.':kind==='customers'?'Customer records are separate from channel identities.':'One SKU per sellable product or variant. Stock is available stock, excluding accepted orders.',[...(kind==='products'?[button('Product groups',()=>run(()=>catalogueStudio.list()))]:[]),primary('+ '+label,()=>run(add))]),panel(searchForm,records,node('div',{class:'pager'},prev,txt('span',rows.length?String(offset+1)+'–'+String(offset+rows.length)+' records shown':'0 records','muted'),next)));
+ view.replaceChildren(heading(kindTitle[kind],kind==='orders'?'All accepted orders and their operational state.':kind==='customers'?'Customer records are separate from channel identities.':'One SKU per sellable product or variant. Stock is available stock, excluding accepted orders.',[...(kind==='products'?[button('Product groups',()=>run(()=>catalogueStudio.list()))]:[]),primary('+ '+label,()=>run(add))]),panel(searchForm,records,node('div',{class:'pager'},prev,txt('span',rows.length?String(offset+1)+'–'+String(offset+rows.length)+' records shown':'0 records','muted'),next)));
 }
 async function editCustomer(c){
  const id=c?.id||crypto.randomUUID();
@@ -212,7 +223,7 @@ async function editProduct(p){
  const stock=num('Physical stock on hand',p?.on_hand_qty??p?.available_stock??0,0,Math.max(1000000,p?.on_hand_qty||0),'Includes currently reserved and committed stock.');
  const unit=input('Selling unit',{required:true,maxLength:24,value:p?.selling_unit||'piece'},'Whole units only. An existing unit with stock or order history cannot change.');
  const min=num('Minimum order quantity',p?.min_order_qty??1,1,1000),max=num('Maximum order quantity',p?.max_order_qty??1000,1,1000),step=num('Quantity step',p?.quantity_step??1,1,1000),threshold=num('Low stock threshold',p?.low_stock_threshold??5,0,1000000);
- const cap=input('Automation allocation limit (optional)',{type:'number',min:0,max:1000000,step:1,value:p?.automation_limit??''},'Blank = no additional SKU cap; 0 = no automation allocation. Live automation remains disabled.');
+ const cap=input('Automation allocation limit (optional)',{type:'number',min:0,max:1000000,step:1,value:p?.automation_limit??''},'Blank = no additional SKU cap; 0 = no automation allocation. Applies to automation orders.');
  const reason=input('Stock adjustment reason',{maxLength:300},'Required when changing existing physical stock.');
  const active=check('Product is available for new orders',false,p?.active??true);
  view.replaceChildren(heading(p?'Manage SKU':'Add standalone SKU','Physical inventory and order quantity rules.',[...(p?[button('Inventory history',()=>run(()=>catalogueStudio.stockHistory(p))),button('Quantity audit',()=>run(()=>quantityHistory(p)))]:[]),button('Product groups',()=>run(()=>catalogueStudio.list()))]),
@@ -311,23 +322,24 @@ async function orderDetail(id){
   collect.push(panel(txt('h2','Record collection'),txt('p','Full outstanding balance: '+money(amount)+'. Manual owner confirmation only; not gateway verified.','muted'),
   form(async()=>{await cmd('collection_add',{id:payId,order_id:id,amount_minor:amount,method:method.el.value,reference:val(ref),confirmed:confirm.el.checked});await orderDetail(id);showNotice('Collection recorded.','success');},method.wrap,ref.wrap,confirm.wrap,submitButton('Record full collection'))));
  }
- const events=d.events.map(e=>node('li',{},txt('strong',readable(e.action)),txt('p',e.action==='collection_recorded'?money(e.details.amount_minor)+' · Owner confirmed':e.action==='status_changed'?readable(e.details.from)+' → '+readable(e.details.to)+(e.details.reason?' · '+e.details.reason:''):'Order accepted by owner','muted'),node('time',{dateTime:e.created_at},dateTime(e.created_at))));
+ const events=d.events.map(e=>node('li',{},txt('strong',readable(e.action)),txt('p',e.action==='collection_recorded'?money(e.details.amount_minor)+(e.details.evidence==='provider_verified'?' · Provider verified':' · Owner confirmed'):e.action==='status_changed'?readable(e.details.from)+' → '+readable(e.details.to)+(e.details.reason?' · '+e.details.reason:''):e.details.source==='customer_confirmed'?'Customer confirmed quote':'Order accepted by owner','muted'),node('time',{dateTime:e.created_at},dateTime(e.created_at))));
  view.replaceChildren(button('← All orders',()=>run(()=>list('orders')),'secondary back'),
- heading(orderRef(o.order_number),'Accepted '+dateTime(o.created_at)+' · '+readable(o.source),statusActions),
+ heading(orderRef(o.order_number),'Accepted '+dateTime(o.created_at)+' · '+(o.allocation_channel==='automation'?'Chat automation':readable(o.source)),statusActions),
  panel(node('div',{class:'heading'},node('div',{},txt('p','WORK STATUS','eyebrow'),status(o)),txt('strong',nextAction(o))),node('hr',{class:'divider'}),detail([['Customer',o.customer_name],['Phone',o.customer_phone],['Email',o.customer_email],['Fulfilment',readable(o.fulfilment)],['Promised date',o.due_on],['Delivery address',o.fulfilment==='pickup'?'Pickup':o.delivery_address],['Payment preference',readable(o.payment_preference)],['Inventory state',readable(o.inventory_state)],['Unpaid reservation expires',o.reservation_expires_at?dateTime(o.reservation_expires_at):'No active deadline'],['Notes',o.notes]])),
- panel(txt('h2','Order items'),table(['Product / SKU','Variant','Quantity','Unit price','Line total'],d.items.map(i=>[node('div',{},txt('strong',i.name),txt('small',i.sku)),i.variant||'—',i.quantity+' '+(i.selling_unit||'piece'),money(i.unit_price_minor),money(i.line_total_minor)])),node('hr',{class:'divider'}),detail([['Items subtotal',money(o.items_total_minor)],['Delivery fee',money(o.delivery_fee_minor)],['Original order total',money(o.total_minor)],['Owner-recorded collections',money(o.received_minor)],['Outstanding amount',o.status==='cancelled'?'No amount due':money(o.total_minor-o.received_minor)],['Collection status',paymentState(o)]])),
+ panel(txt('h2','Order items'),table(['Product / SKU','Variant','Quantity','Unit price','Line total'],d.items.map(i=>[node('div',{},txt('strong',i.name),txt('small',i.sku)),i.variant||'—',i.quantity+' '+(i.selling_unit||'piece'),money(i.unit_price_minor),money(i.line_total_minor)])),node('hr',{class:'divider'}),detail([['Items subtotal',money(o.items_total_minor)],['Delivery fee',money(o.delivery_fee_minor)],['Original order total',money(o.total_minor)],['Recorded collections',money(o.received_minor)],['Outstanding amount',o.status==='cancelled'?'No amount due':money(o.total_minor-o.received_minor)],['Collection status',paymentState(o)]])),
  ...collect,...cancellation,
- panel(txt('h2','Collection history'),d.collections.length?table(['Recorded at','Amount','Method','Reference','Evidence'],d.collections.map(p=>[dateTime(p.created_at),money(p.amount_minor),readable(p.method),p.reference||'—','Owner confirmed'])):empty('No collections recorded','The selected payment method is not evidence of receipt.')),
+ panel(txt('h2','Collection history'),d.collections.length?table(['Recorded at','Amount','Method','Reference','Evidence'],d.collections.map(p=>[dateTime(p.created_at),money(p.amount_minor),readable(p.method),p.reference||'—',readable(p.evidence)])):empty('No collections recorded','The selected payment method is not evidence of receipt.')),
  panel(txt('h2','Activity history'),node('ol',{class:'timeline'},events)),
- panel(txt('h2','Documents and after-sales'),txt('p','This is an operational order record, not a tax invoice. Billing, returns, refunds, reviews and courier tracking are planned. Legacy records may differ. New orders require full collection before work.','muted')));
+ panel(txt('h2','Documents and after-sales'),txt('p','This is an operational order record, not a tax invoice. View invoices and shipment references for chat orders in Automation → Records. Full collection is required before work.','muted')));
 }
 function settings(){
  view.replaceChildren(heading('Settings','Workspace identity and current feature availability.'),panel(txt('h2','Business profile'),detail([['Business name',workspace.name],['Owner name',workspace.owner_name],['Category',workspace.category],['Currency',workspace.currency],['Timezone',workspace.timezone],['Access','Owner only']]),txt('p','Business-profile editing, multiple locations and staff invitations are not yet available.','fine')),
- panel(txt('h2','Connections'),...['WhatsApp','Instagram','Gmail','AI / image analysis','Online payment gateway','Billing and invoicing'].map(name=>node('div',{class:'pick-row'},txt('strong',name),txt('span','Not connected','pill')))),panel(txt('h2','Infrastructure'),txt('p','See current Vercel and Supabase connectivity separately.','muted'),node('a',{href:'/status.html'},'Open system status')));
+ panel(txt('h2','Connections'),button('Channel and payment setup',()=>run(()=>automation.studio('setup')))),panel(txt('h2','Infrastructure'),txt('p','See current Vercel and Supabase connectivity separately.','muted'),node('a',{href:'/status.html'},'Open system status')));
 }
 const mediaStudio=createProductMedia({node,txt,button,heading,panel,form,submitButton,empty,input,check,val,dateTime,showNotice,cmd,run,markView,view,requestMedia,openGroup:id=>catalogueStudio.open(id)});
 const intelligenceStudio=createCatalogueIntelligence({node,txt,button,heading,panel,form,submitButton,empty,check,select,detail,showNotice,cmd,run,markView,view,requestAi,openGroup:id=>catalogueStudio.open(id),openPhotos:id=>mediaStudio.open(id),editDraft:(data,ai)=>catalogueStudio.editDraft(data,ai)});
 const ownerControls=createOwnerControls({node,txt,button,primary,heading,panel,form,submitButton,empty,input,area,select,check,val,table,detail,dateTime,showNotice,cmd,run,markView,view,orderRef,readable});
+const automation=createAutomation({node,txt,button,heading,panel,form,submitButton,empty,input,area,select,check,val,table,detail,dateTime,showNotice,cmd,run,markView,view,readable,money,orderRef,orderDetail,grid,preview:ownerControls.automation});
 const catalogueStudio=createCatalogueStudio({node,txt,button,primary,heading,panel,form,submitButton,empty,input,area,select,check,val,grid,detail,table,money,dateTime,showNotice,cmd,run,markView,view,listSKUs:()=>list('products'),editSKU:editProduct,openPhotos:id=>mediaStudio.open(id),openIntelligence:id=>intelligenceStudio.open(id)});
 $('navigation').addEventListener('click',e=>{const b=e.target.closest('button[data-view]');if(b)run(()=>navigate(b.dataset.view));});
 $('logout').addEventListener('click',()=>run(signout));

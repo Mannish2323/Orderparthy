@@ -23,6 +23,18 @@
     "api/catalogue-ai.js": {
       "maxDuration": 60,
       "excludeFiles": "{test,docs,supabase}/**"
+    },
+    "api/automation.js": {
+      "maxDuration": 60,
+      "excludeFiles": "{test,docs,supabase,scripts}/**"
+    },
+    "api/webhook.js": {
+      "maxDuration": 60,
+      "excludeFiles": "{test,docs,supabase,scripts}/**"
+    },
+    "api/worker.js": {
+      "maxDuration": 60,
+      "excludeFiles": "{test,docs,supabase,scripts}/**"
     }
   },
   "headers": [

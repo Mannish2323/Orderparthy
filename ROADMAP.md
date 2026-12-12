@@ -1,6 +1,6 @@
 # Orderparthy roadmap
 
-This is a proposed delivery sequence, not a delivery-date commitment. Infrastructure progress is tracked separately below; the owner-only manual product-order foundation has been implemented; other milestones remain pending. Product documentation defines intended behaviour and does not establish that a feature is implemented or verified.
+The [automation pilot](docs/automation.md) extends the earlier manual workspace. See the [development register](docs/master-development-register.md) for implementation status and remaining release gates. The sections below describe the original delivery sequence.
 
 The first release should complete one supported transaction cycle. Further channels and workflows have independent acceptance gates. The product vision remains broad business coverage.
 

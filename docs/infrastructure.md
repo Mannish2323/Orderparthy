@@ -17,7 +17,7 @@
 | Live setup page | [orderparthy.vercel.app/status.html](https://orderparthy.vercel.app/status.html) |
 | Health endpoint | [GET /api/health](https://orderparthy.vercel.app/api/health) |
 | Static output | `public/` |
-| Runtime dependencies | None |
+| Runtime dependencies | Node 24, pg and sharp for the [automation pilot](automation.md) |
 
 Supabase was created in the owner-approved `manish63018-3859's projects` organization on 11 December 2026. Vercel is configured in the owner's corresponding team. The production API-to-database connection has been verified. No business data has been loaded.
 

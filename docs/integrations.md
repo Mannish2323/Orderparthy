@@ -1,6 +1,6 @@
 # Integration requirements and source register
 
-**Status: planning references, not completed integrations.** The initial research baseline is 11 December 2026. Recheck provider access, rate cards, policies and applicable tax rules during implementation and before publishing plans. This document intentionally does not freeze changing prices or promise account eligibility.
+See the [automation runbook](automation.md) for implemented adapters, configuration and limits. The sections below retain provider research and planning references. The initial research baseline is 11 December 2026. Recheck provider access, rate cards, policies and applicable tax rules during implementation and before publishing plans. This document intentionally does not freeze changing prices or promise account eligibility.
 
 ## Common connector contract
 
@@ -42,7 +42,7 @@ Choose a supported merchant payment arrangement. Validate event signatures and m
 - [Razorpay webhook validation and event behaviour](https://razorpay.com/docs/webhooks/validate-test)
 - [Razorpay settlement documentation](https://razorpay.com/docs/payments/settlements/)
 
-Razorpay is a reference provider in the design, not an exclusive vendor selection or a completed integration. Other providers require their own verified adapter and acceptance evidence.
+Razorpay is the pilot adapter for online collection. Live approval and reconciliation tests are pending. Other providers require their own verified adapter and acceptance evidence.
 
 ## India billing, stock, calendar and delivery
 
