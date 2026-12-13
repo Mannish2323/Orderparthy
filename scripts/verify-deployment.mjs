@@ -7,7 +7,8 @@ export async function verifyDeployment(env, { fetchImpl = fetch, getPool = poolF
   const production = env.VERCEL_ENV === 'production';
   const pilot = env.VERCEL_ENV === 'preview' && env.VERCEL_GIT_COMMIT_REF === 'feature/automation-engine';
   if (!production && !pilot) return;
-  if (env.OP_LIVE !== 'false' || env.OP_CONNECTIONS !== '[]' || env.CRON_SECRET ||
+  const invalidScheduler = Boolean(env.CRON_SECRET && (!production || env.CRON_SECRET.length < 32));
+  if (env.OP_LIVE !== 'false' || env.OP_CONNECTIONS !== '[]' || invalidScheduler ||
       !env.OP_ENGINE_DATABASE_URL || !env.OP_DB_CA) {
     throw new Error('Worker settings incomplete or live processing enabled during prelaunch.');
   }

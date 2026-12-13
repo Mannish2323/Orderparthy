@@ -28,7 +28,7 @@ function connections(login) {
 test('production checks the dedicated login and releases the read-only probe', async (t) => {
   const log = t.mock.method(console, 'log', () => {});
   const db = connections('op_production');
-  await verifyDeployment(production, db);
+  await verifyDeployment({ ...production, CRON_SECRET: crypto.randomUUID() }, db);
   assert.deepEqual(log.mock.calls.map(call => call.arguments[0]), ['Production checks passed']);
   assert.ok(db.statements.includes('set local role op_engine_worker'));
   assert.match(db.statements.join(' '), /session_user.* = \$1/);
@@ -41,6 +41,7 @@ test('preview and production cannot share the worker login', async (t) => {
   const warning = t.mock.method(console, 'warn', () => {});
   const preview = { ...production, VERCEL_ENV: 'preview', VERCEL_GIT_COMMIT_REF: 'feature/automation-engine' };
   await verifyDeployment(preview, connections('op_runtime'));
+  await assert.rejects(verifyDeployment({ ...preview, CRON_SECRET: crypto.randomUUID() }, connections()), /prelaunch/);
   for (const [target, login] of [[production, 'op_runtime'], [preview, 'op_production']]) {
     const db = connections(login);
     await assert.rejects(verifyDeployment(target, db), /readiness check failed/);
