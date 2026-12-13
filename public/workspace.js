@@ -1,4 +1,4 @@
-import {securityErrors,securityUI} from './account-security.js';
+import {passwordField,securityErrors,securityUI} from './account-security.js';
 import {createAutomation} from './automation.js';
 import {createOwnerControls} from './owner-controls.js';
 import {fetchJson,requestErrorText} from './workspace-request.js';
@@ -148,10 +148,13 @@ function renderAuth(mode='login'){
  entry.hidden=false;app.hidden=true;entryPanel.setAttribute('aria-busy','false');view.replaceChildren();
  const signup=mode==='signup';
  const email=input('Email address',{type:'email',required:true,maxLength:254,autocomplete:'email',placeholder:'you@business.com'});
- const password=input('Password',{type:'password',required:true,minLength:signup?12:1,maxLength:128,autocomplete:signup?'new-password':'current-password'},signup?'At least 12 characters.':'');
+ const password=passwordField(node,signup
+  ? {autocomplete:'new-password',minLength:12,hint:'At least 12 characters.'}
+  : {autocomplete:'current-password'});
  const tabs=node('div',{class:'tabs'},button('Sign in',()=>{showNotice();renderAuth('login');},signup?'secondary':''),button('Create account',()=>{showNotice();renderAuth('signup');},signup?'':'secondary'));
  entryPanel.replaceChildren(txt('p','OWNER ACCESS','eyebrow'),txt('h2',signup?'Create your account':'Welcome back'),txt('p',signup?'Start with a verified email and set up your business.':'Sign in to your private business workspace.','muted'),tabs,
  form(async()=>{
+  password.hide();
   const res=await request(mode,{email:val(email),password:password.el.value});
   password.el.value='';
   if(res.authenticated){await boot();return;}
