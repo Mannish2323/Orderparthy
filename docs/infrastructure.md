@@ -17,7 +17,7 @@
 | Live setup page | [orderparthy.vercel.app/status.html](https://orderparthy.vercel.app/status.html) |
 | Health endpoint | [GET /api/health](https://orderparthy.vercel.app/api/health) |
 | Static output | `public/` |
-| Runtime dependencies | None |
+| Runtime dependencies | Node 24, pg and sharp for the [automation pilot](automation.md) |
 
 Supabase was created in the owner-approved `manish63018-3859's projects` organization on 11 December 2026. Vercel is configured in the owner's corresponding team. The production API-to-database connection has been verified. No business data has been loaded.
 
@@ -43,12 +43,19 @@ This proves network, API-key and database-function connectivity at the moment of
 
 | Variable | Purpose | Deployment scope |
 | --- | --- | --- |
-| `SUPABASE_URL` | Exact HTTPS project API origin | Production |
-| `SUPABASE_PUBLISHABLE_KEY` | Enabled modern `sb_publishable_...` key | Production |
+| `SUPABASE_URL` | Exact HTTPS project API origin | Production and protected pilot |
+| `SUPABASE_PUBLISHABLE_KEY` | Enabled modern `sb_publishable_...` key | Production and protected pilot |
+| `OP_ENGINE_DATABASE_URL` | Sensitive TLS pooler URL with an environment-specific login | Production and protected pilot, separately scoped |
+| `OP_DB_CA` | Supabase root CA for peer verification | Production and protected pilot |
+| `OP_LIVE`, `OP_CONNECTIONS` | Set to `false` and `[]` for prelaunch | Production and protected pilot |
 
-The URL and key belong in Vercel environment configuration. The code does not need a database password, secret API key or legacy `service_role` key. A modern publishable key is passed as `apikey`, not as a Bearer JWT. Credentials and configured values must not be committed to GitHub or embedded in the setup page.
+The URL and key belong in Vercel environment configuration. The production health RPC needs no database password, secret API key or legacy `service_role` key. A modern publishable key is passed as `apikey`, not as a Bearer JWT. Credentials and configured values must not be committed to GitHub or embedded in the setup page.
 
-Preview and local development are intentionally unconfigured until they have a separate non-production database. An unconfigured preview can build and serve the page while its health endpoint returns 503. Never give a pull-request deployment production customer-data access. Use `.env.example` as the template for a gitignored `.env.local` containing your own development values.
+The protected `feature/automation-engine` pilot shares the prelaunch Supabase project with the live site. Its accounts, storage, orders and inventory are shared. Use synthetic data only. No other preview or local environment should receive these credentials. Before accepting real customers, move the pilot to an isolated project, revoke the preview worker login on the shared database and retire deployments carrying that login. An unconfigured preview returns 503 from the health endpoint.
+
+On a preview with `OP_ENGINE_DATABASE_URL`, the probe also verifies the TLS worker connection, transaction role, empty workspace scope and job read permission. It returns `worker: connected` on success. A worker failure returns HTTP 503 even if the Data API connects. The check never selects a merchant or runs a job. The public production endpoint checks only the Data API. The production build and protected pilot build also check the database login, TLS connection, restricted role and empty workspace scope before deployment. During prelaunch these builds require live connections and scheduling to stay disabled. Review the guard in `scripts/verify-deployment.mjs` before any planned provider activation. See the [worker setup](automation.md#database-and-process-configuration).
+
+Use `.env.example` as the template for a gitignored `.env.local` containing your own development values.
 
 The initial validator accepts standard `https://<project>.supabase.co` origins only. A future custom Supabase domain needs an explicit validator change and appropriate tests.
 

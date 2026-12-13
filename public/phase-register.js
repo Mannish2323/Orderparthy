@@ -17,8 +17,8 @@ export const PHASES=Object.freeze([
     "id": "P02",
     "title": "Founder platform admin",
     "status": "started",
-    "current": "Private role, MFA/session gate, integration approval records, business directory and audit.",
-    "exit": "Secure credential provisioning, feature activation gates, delegated roles and audited support; real founder test."
+    "current": "MFA-gated approval decisions, per-business feature access, AI budgets, failed job review and emergency controls.",
+    "exit": "Verify founder provisioning and recovery, delegated roles and a complete secret rotation drill."
   },
   {
     "id": "P03",
@@ -45,71 +45,71 @@ export const PHASES=Object.freeze([
     "id": "P06",
     "title": "Business Knowledge Base",
     "status": "started",
-    "current": "Versioned owner-authored knowledge drafts and approved snapshots.",
-    "exit": "Retrieval/evaluation, policy precedence, freshness, source-level provenance and customer-safe access."
+    "current": "Owner-reviewed snapshots, local matching and optional model selection from approved FAQs.",
+    "exit": "Measure retrieval accuracy, policy freshness and multilingual coverage."
   },
   {
     "id": "P07",
     "title": "Automation engine and rule builder",
     "status": "started",
-    "current": "Transactional event capture and assisted dry-run rules with stale checks.",
-    "exit": "Durable delivery queue/leases, retries, scheduler, dead-letter recovery, approval execution and emergency stops."
+    "current": "Configurable modes, conditions, reviews, transactional jobs, dispatch leases, retries, scheduler, audit and emergency stop.",
+    "exit": "Load and failure testing, operational alerts and supervised pilot."
   },
   {
     "id": "P08",
     "title": "CRM and customer identity",
     "status": "partial",
-    "current": "Owner-managed customer records.",
-    "exit": "Verified channel identity links, preferences, consent, retention and correction."
+    "current": "One separate customer identity per channel account and sender, opt-outs and reminder consent.",
+    "exit": "Cross-channel verification, correction, export and retention controls."
   },
   {
     "id": "P09",
     "title": "AI agent and testing centre",
-    "status": "blocked",
-    "current": "Catalogue AI pilot remains disabled; no conversation execution.",
-    "exit": "Grounded intent/tool evaluation, human handover, cost limits and real provider approval."
+    "status": "partial",
+    "current": "Constrained local planning, image similarity, FAQ model selection, usage reservations and human handover.",
+    "exit": "Evaluate real provider accuracy, privacy terms, rate and budget enforcement."
   },
   {
     "id": "P10",
     "title": "Unified inbox and WhatsApp",
-    "status": "blocked",
-    "current": "No messaging connector or webhook receiver.",
-    "exit": "Official Meta authorization, signatures, deduplication, permitted replies and delivery tests."
+    "status": "partial",
+    "current": "Unified inbox with signed WhatsApp ingestion and guarded replies.",
+    "exit": "Official account authorization, message policy validation and live delivery testing."
   },
   {
     "id": "P11",
     "title": "Instagram and Gmail",
-    "status": "blocked",
-    "current": "No channel authorization.",
-    "exit": "Official account consent, provider review, token lifecycle, inbox and policy tests."
+    "status": "partial",
+    "current": "Signed Instagram ingestion, Gmail polling, OAuth refresh and outbound adapters.",
+    "exit": "Official consents, token rotation, mailbox scale and live tests."
   },
   {
     "id": "P12",
     "title": "Quotes, bookings and advanced work",
-    "status": "not_started",
-    "current": "Manual fixed-price product scope only.",
-    "exit": "Exact quote revisions, capacity/slot locks, service jobs, projects, wholesale/rentals and independent acceptance tests."
+    "status": "partial",
+    "current": "Fixed-price SKU quotes with explicit confirmation and single-resource appointments.",
+    "exit": "Multi-item custom work, revisions, rescheduling, calendars and larger capacity models."
   },
   {
     "id": "P13",
     "title": "Payments and reconciliation",
     "status": "partial",
-    "current": "Manual full-payment collection; current backend policy preserved.",
-    "exit": "Merchant gateway authorization, signed payment events, refunds, COD/advance configurable policy and reconciliation."
+    "current": "Full manual collections or Razorpay payment links, signed capture matching and reconciliation exceptions.",
+    "exit": "Provider sandbox and live tests, refund workflows and settlement reconciliation."
   },
   {
     "id": "P14",
     "title": "Billing and fulfilment",
-    "status": "not_started",
-    "current": "Manual work stages only; no tax documents or courier integration.",
-    "exit": "Invoice/receipt/credit note rules, issuer/tax verification, tracking, partial delivery and after-sales."
+    "status": "partial",
+    "current": "Opt-in non-tax invoices, manual tracking references and fulfilment notices.",
+    "exit": "Accountant approval, statutory documents, courier sync and returns."
   },
   {
     "id": "P15",
     "title": "Reports and SaaS subscriptions",
     "status": "partial",
-    "current": "Basic owner metrics and admin aggregate counts.",
-    "exit": "Reports from source records, actual usage/cost, plans, subscription billing, platform revenue separation."
+    "current": "Daily closing snapshots, usage estimates and founder access limits.",
+    "exit": "Validate large reports, subscriptions and provider billing against statements."
   },
   {
     "id": "P16",

@@ -70,6 +70,18 @@ Apply each criterion to the capability being released. Use synthetic fixtures be
 
 ## Release and commercial evidence
 
+### Product quantity regression gates
+
+The implemented owner-product increment has executable SQL and two-session PostgreSQL checks described in [product quantity](product-quantity.md#verification-and-rollout). Its release gates include:
+
+- Two competing orders cannot allocate the same final unit or automation allowance; a stale form is rejected and can be refreshed.
+- Payment converts a hold to a paid allocation without reducing available stock twice; repeated or competing collection requests cannot duplicate money or units sold.
+- Dispatch/pickup, cancellation, expiry and stock-adjustment retries apply their quantity effect once.
+- Quantity bounds/increments, remaining stock, cumulative allowance and existing allocations are checked by the database, including direct RPC callers.
+- Full collection is required before preparation; old partial history survives migration and allows the exact remaining balance.
+- Quantity history is merchant-scoped, superseded private commands cannot bypass new rules, and stock corrections cannot reduce physical quantity below existing allocations.
+- Legacy accepted orders retain their free balance and receive no invented expiry deadline. Refunds do not imply stock return.
+
 A capability is ready for limited release only after its applicable scenarios have evidence and no known unresolved critical financial, permission or cross-merchant data defect remains. Monitoring and incident response continue after release.
 
 The pilot should also establish whether owners complete routine supported work without continuous founder supervision, whether pre-agreed improvements occur, what recurring support costs, and whether merchants choose paid continuation. Proposed sample sizes and illustrative economics are planning choices, not market evidence.

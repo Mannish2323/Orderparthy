@@ -119,3 +119,45 @@ test('failed HEAD requests also have no body', async () => {
   assert.equal(result.status, 503);
   assert.equal(await result.text(), '');
 });
+
+test('preview with a worker requires both connections, production keeps the public probe', async () => {
+  let calls = 0;
+  const handle = (settings) => createHealthHandler({
+    env: { ...env, ...settings },
+    fetchImpl: async () => success(),
+    checkWorker: async () => { calls++; return true; },
+  })(request());
+  const preview = { VERCEL_ENV: 'preview', OP_ENGINE_DATABASE_URL: 'fixture' };
+  assert.equal((await (await handle(preview)).json()).worker, 'connected');
+  assert.equal((await (await handle({ ...preview, VERCEL_ENV: 'production' })).json()).worker, undefined);
+  assert.equal((await (await handle({ VERCEL_ENV: 'preview' })).json()).worker, undefined);
+  assert.equal(calls, 1);
+});
+
+test('worker probe fails closed without leaking credentials or exception details', async (t) => {
+  const log = t.mock.method(console, 'warn', () => {});
+  for (const checkWorker of [async () => false, async () => { throw new Error('private-certificate-detail'); }]) {
+    const health = createHealthHandler({
+      env: { ...env, VERCEL_ENV: 'preview', OP_ENGINE_DATABASE_URL: 'private-config' },
+      checkWorker, fetchImpl: async () => success(),
+    });
+    const result = await health(request());
+    assert.equal(result.status, 503);
+    assert.deepEqual(await result.json(), {
+      status: 'unavailable', service: 'orderparthy', database: 'connected', worker: 'unavailable',
+    });
+    assert.equal(await (await health(request('HEAD'))).text(), '');
+  }
+  assert.ok(!JSON.stringify(log.mock.calls.map((call) => call.arguments)).includes('private-'));
+});
+
+test('a failed Data API check stops before the worker connection', async () => {
+  let calls = 0;
+  const health = createHealthHandler({
+    env: { ...env, VERCEL_ENV: 'preview', OP_ENGINE_DATABASE_URL: 'fixture' },
+    checkWorker: async () => { calls++; return true; },
+    fetchImpl: async () => Response.json({}, { status: 401 }),
+  });
+  assert.equal((await health(request())).status, 503);
+  assert.equal(calls, 0);
+});

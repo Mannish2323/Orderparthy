@@ -1,5 +1,7 @@
 # Workflows
 
+See [Product quantity](product-quantity.md) for the implemented fixed-price order flow. It requires a full collection before preparation. Booking and bespoke service policies are separate design decisions.
+
 **Status: proposed behaviour.** Each capability requires its own end-to-end acceptance gate before being enabled for a merchant. Broad industry coverage is the product direction; current availability must be stated separately.
 
 ## Shared owner workspace

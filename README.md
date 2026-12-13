@@ -2,9 +2,13 @@
 
 **Customer conversations, confirmed work, and business operations in one owner workspace.**
 
-Orderparthy is a proposed business automation platform that connects customer enquiries with the work a merchant must actually complete. The planned experience combines WhatsApp, Instagram and Gmail communication with structured orders, quotations, bookings, payments, billing, fulfilment and support.
+Orderparthy is a business automation platform that connects customer enquiries with the work a merchant must actually complete. The planned experience combines WhatsApp, Instagram and Gmail communication with structured orders, quotations, bookings, payments, billing, fulfilment and support.
 
-**Project status:** infrastructure foundation. This repository includes a small Node.js backend, a Supabase database connectivity check, a setup status page and the product specification. Merchant accounts, the owner dashboard and business integrations are still planned. Features below describe the intended product. Implementation progress belongs in the [roadmap](ROADMAP.md).
+**Branch status** — [Automation pilot and setup](docs/automation.md). The owner workspace now includes rules, an inbox, assisted approvals, automatic actions, reporting and founder access controls. Provider adapters require separate authorization and test accounts. Nothing in this branch establishes production or commercial readiness.
+
+**Inventory** — [SKU limits, stock history, holds and database tests](docs/product-quantity.md)
+
+**Next steps** — [Pending work, launch sequence and customer flows (Hinglish)](docs/pending-flow.md)
 
 **Hinglish mein:** Business owner apna catalogue, rules aur channels connect karega. Customer ki enquiry se order, booking ya job banegi; owner ko har kaam ki confirmed details, payment position, responsible person aur next action ek jagah milega.
 
@@ -29,7 +33,7 @@ The owner workspace is central. Every order, booking or job should expose its re
 
 [Open the live setup page](https://orderparthy.vercel.app) or [check the API](https://orderparthy.vercel.app/api/health). See [infrastructure and development setup](docs/infrastructure.md) for configured services, environment variables and verification. A successful health check confirms this connection only; it does not establish that ordering, billing, authentication or messaging has been implemented.
 
-## Planned capabilities
+## Product scope and longer-term work
 
 - Guided business onboarding and merchant-approved catalogue/menu imports.
 - Official channel connections for WhatsApp, Instagram and Gmail, enabled only when their requirements are met.
@@ -86,11 +90,11 @@ Contributions should follow [CONTRIBUTING.md](CONTRIBUTING.md). Licensing has no
 
 ## Early-access owner workspace
 
-[Open Orderparthy](https://orderparthy.vercel.app). The owner-only manual order workspace is implemented; read [current scope, verification and limitations](docs/owner-workspace.md). The infrastructure page remains available at [/status.html](https://orderparthy.vercel.app/status.html). External messaging, AI and financial integrations are planned, not connected. Email-confirmation delivery and a complete real sign-in test remain release gates.
+[Open Orderparthy](https://orderparthy.vercel.app). The original owner-managed order workspace is preserved. Read [original scope, verification and limitations](docs/owner-workspace.md). The infrastructure page remains available at [/status.html](https://orderparthy.vercel.app/status.html). Provider activation is controlled separately. Email-confirmation delivery and a complete real sign-in test remain release gates.
 
 ## Catalogue Studio
 
-The owner-reviewed [Catalogue Studio](docs/catalogue-studio.md) adds product groups, draft/revision publication, flexible specifications, FAQs, variant SKUs and stock balance history. AI and media imports remain planned.
+The owner-reviewed [Catalogue Studio](docs/catalogue-studio.md) adds product groups, draft/revision publication, flexible specifications, FAQs, variant SKUs and stock balance history. Private photos can be indexed for local matching.
 
 ## Private product photos
 
@@ -102,4 +106,4 @@ Catalogue Studio includes an owner-only photo library. See [scope and release ga
 
 ## Platform control and automation foundation
 
-See [master development register](docs/master-development-register.md) and [platform control](docs/platform-control.md). The separate `/admin` workspace requires a manually provisioned founder role and verified MFA session. Owner knowledge publication and order-event dry runs are available; external execution is disabled.
+See [master development register](docs/master-development-register.md) and [platform control](docs/platform-control.md). The separate `/admin` workspace requires a manually provisioned founder role and verified MFA session. Owner-approved facts and transaction events now feed the [automation engine](docs/automation.md). Live integrations remain disabled by default.

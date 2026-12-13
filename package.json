@@ -9,7 +9,14 @@
   },
   "scripts": {
     "test": "node --test",
-    "check": "node --check api/health.js && node --check lib/health.js && node --check public/status.js && node --check api/workspace.js && node --check lib/workspace-api.js && node --check public/workspace.js && node --check public/workspace-core.js && node --check public/intro.js && node --check public/catalogue-core.js && node --check public/catalogue-studio.js && node --check api/media.js && node --check lib/product-media-api.js && node --check public/product-media.js && node --check api/catalogue-ai.js && node --check lib/catalogue-ai-api.js && node --check public/catalogue-ai-core.js && node --check public/catalogue-intelligence.js && node --check public/workspace-request.js && node --check public/admin.js && node --check public/phase-register.js && node --check public/owner-controls.js",
-    "build": "npm run check"
+    "check": "node --check api/health.js && node --check lib/health.js && node --check public/status.js && node --check api/workspace.js && node --check lib/workspace-api.js && node --check public/workspace.js && node --check public/workspace-core.js && node --check public/intro.js && node --check public/catalogue-core.js && node --check public/catalogue-studio.js && node --check api/media.js && node --check lib/product-media-api.js && node --check public/product-media.js && node --check api/catalogue-ai.js && node --check lib/catalogue-ai-api.js && node --check public/catalogue-ai-core.js && node --check public/catalogue-intelligence.js && node --check public/workspace-request.js && node --check public/admin.js && node --check public/phase-register.js && node --check public/owner-controls.js && node --check public/automation-rules.js && node --check public/automation.js && node --check public/automation-admin.js && node --check api/automation.js && node --check api/webhook.js && node --check api/worker.js && node --check lib/automation/commands.js && node --check lib/automation/http.js && node --check lib/automation/planner.js && node --check lib/automation/providers.js && node --check lib/automation/store.js && node --check lib/automation/worker.js && node --check lib/automation/workflows.js && node --check scripts/automation-worker.mjs && node --check scripts/automation-integration.mjs && node --check public/inventory-core.js && node --check scripts/verify-database.mjs && node --check scripts/verify-deployment.mjs",
+    "build": "npm run check",
+    "worker": "node scripts/automation-worker.mjs",
+    "test:db": "node scripts/automation-integration.mjs",
+    "test:postgres": "node scripts/verify-database.mjs"
+  },
+  "dependencies": {
+    "pg": "8.23.1",
+    "sharp": "0.35.6"
   }
 }

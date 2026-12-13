@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "npm ci --ignore-scripts",
-  "buildCommand": "npm run check && npm test",
+  "buildCommand": "npm run check && npm test && node scripts/verify-deployment.mjs",
   "outputDirectory": "public",
   "regions": [
     "bom1"
@@ -23,6 +23,18 @@
     "api/catalogue-ai.js": {
       "maxDuration": 60,
       "excludeFiles": "{test,docs,supabase}/**"
+    },
+    "api/automation.js": {
+      "maxDuration": 60,
+      "excludeFiles": "{test,docs,supabase,scripts}/**"
+    },
+    "api/webhook.js": {
+      "maxDuration": 60,
+      "excludeFiles": "{test,docs,supabase,scripts}/**"
+    },
+    "api/worker.js": {
+      "maxDuration": 60,
+      "excludeFiles": "{test,docs,supabase,scripts}/**"
     }
   },
   "headers": [

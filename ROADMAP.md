@@ -1,6 +1,6 @@
 # Orderparthy roadmap
 
-This is a proposed delivery sequence, not a delivery-date commitment. Infrastructure progress is tracked separately below; the owner-only manual product-order foundation has been implemented; other milestones remain pending. Product documentation defines intended behaviour and does not establish that a feature is implemented or verified.
+The [automation pilot](docs/automation.md) extends the earlier manual workspace. See the [development register](docs/master-development-register.md) for implementation status and remaining release gates. The sections below describe the original delivery sequence.
 
 The first release should complete one supported transaction cycle. Further channels and workflows have independent acceptance gates. The product vision remains broad business coverage.
 
@@ -126,6 +126,18 @@ See [Catalogue Studio](docs/catalogue-studio.md). This is an additive Phase 2 in
 - [ ] AI image analysis, approved image provenance, customer image matching and bulk imports.
 
 See [Private product photos](docs/product-media.md).
+
+### Quantity and controlled-sales increment
+
+- [x] Separate physical, reserved, paid-allocation, available and sold quantities per merchant SKU.
+- [x] Enforce per-order minimum, maximum and increments, optional cumulative automation allowance, stock corrections and quantity audit history.
+- [x] Add 15-minute checkout holds with transactional expiry reconciliation, full owner-recorded collection before preparation, and exactly-once dispatch allocation.
+- [x] Preserve legacy available stock and collection history; test migration upgrades and real two-session stock/payment races on local PostgreSQL.
+- [x] Apply the quantity migration to the prelaunch database.
+- [ ] Verify stock adjustments, holds and full collections through a confirmed owner account before release.
+- [ ] Connect a constrained automation worker, official channels and verified payment webhooks; reconcile late external payments and run production-load checks.
+
+See [product quantity](docs/product-quantity.md). Selecting the automation allowance in an owner-entered order does not connect a bot. New partial collections and COD are outside the current full-payment workflow; legacy history is retained.
 
 ### Catalogue intelligence increment
 
