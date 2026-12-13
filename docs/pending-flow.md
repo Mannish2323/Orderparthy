@@ -5,6 +5,8 @@ Local build, 112 Node tests aur PostgreSQL integration checks pass hue. Provider
 
 **P0 · 12 December 2026** — Protected feature preview aur live site ab ek hi prelaunch Supabase project use karte hain. Sabhi 9 migrations lag gayi hain. Local fresh install, upgrade, backup restore aur owner isolation pass hue. Preview mein sirf synthetic data use karo. Test accounts aur orders live site ke database mein bhi rahenge. Live providers band rakho. Real customers se pehle [preview ko isolate karo aur shared database se preview worker ka access hatao](infrastructure.md#environment-variables).
 
+**P1 · 13 December 2026** — [Login, password reset, MFA aur Founder Admin](account-security.md) ke liye dasvi migration lag gayi hai. 120 Node tests, fresh database aur upgrade pass hue. Local Supabase Auth, SMTP, PostgREST aur Chromium mein signup, email resend, reset, backup authenticator, founder grant aur revocation check hue. Hosted inbox delivery, redirect, owner ka MFA aur founder access alag se verify karo. Default sender sirf team test ke liye hai.
+
 **Inventory verification** — [Stock adjustment, quantity limits aur checkout](product-quantity.md) mobile aur desktop par synthetic data se check kiye. Hosted owner account par payment aur pickup ka flow repeat karna baaki hai.
 
 **Pehla target** — Staging par ek test business, ek WhatsApp test number aur ek SKU ke saath enquiry se paid order aur delivery tak ka flow complete karo. Pehle AI assisted mode mein owner har proposal review kare. Successful checks ke baad selected rules ko automatic mode mein chalao.
@@ -14,7 +16,7 @@ Local build, 112 Node tests aur PostgreSQL integration checks pass hue. Provider
 | Step | Pending kaam | Pehle kya chahiye | Complete kab maanenge |
 | --- | --- | --- | --- |
 | 01 · Staging | Prelaunch pilot ke liye protected preview ki Data API aur worker connectivity check karo. Real rollout se pehle alag staging project mein migrate karke checks repeat karo. | Branch ka reviewed build | Fresh install, upgrade aur backup restore pass hon. Owner A ko owner B ka data na dikhe. |
-| 02 · Login aur founder | SMTP, email confirmation, password reset, MFA recovery aur verified founder assignment complete karo. | 01 | Normal account aur expired session ko admin access na mile. Verified founder real TOTP ke saath sign in, sign out aur access revoke kar sake. |
+| 02 · Login aur founder | Approved mailbox mein confirmation aur reset verify karo. Verified founder account ko MFA ke baad assign karo. Public onboarding se pehle custom SMTP lagao. | 01 | Normal account aur expired session ko admin access na mile. Verified founder real TOTP ke saath sign in, sign out aur access revoke kar sake. |
 | 03 · Business setup | Test catalogue, SKU price, stock, automation cap, hours, FAQ, shipping, photo aur permissions configure karo. | 02 | Draft answer customer ko na mile. Approved FAQ, actual stock aur correct price test mein dikhein. Private photo upload, matching aur removal verify ho. |
 | 04 · Worker aur approvals | Ek scheduler chalao. Queue delay, failed jobs, uncertain sends aur last successful run ke alerts lagao. | 01–03 | Worker restart, retry, approval, rejection, emergency stop aur human takeover mein duplicate action na ho. |
 | 05 · WhatsApp | Meta test number map karo. Signed webhook, reply permissions, image download aur opt-out test karo. | 04 aur Meta credentials | Ek message se ek inbox event bane. Owner-approved reply test phone par aaye. Duplicate webhook, expired window aur STOP ke baad extra send na ho. |

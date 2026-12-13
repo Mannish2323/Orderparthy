@@ -7,8 +7,8 @@ Status meanings: foundation_ready = initial infrastructure only; started = worki
 | ID | Phase | Status | Current scope | Exit gate |
 |---|---|---|---|---|
 | P00 | Infrastructure and deployment | foundation_ready | GitHub, Supabase and Vercel are connected; migration parity restored in this increment. | Separate dev DB, restore drill, protected production releases. |
-| P01 | Authentication and onboarding | partial | Email/password and account MFA implementation; founder identity is not yet provisioned. | Real SMTP, email confirmation, password recovery, MFA browser tests and verified founder assignment. |
-| P02 | Founder platform admin | started | MFA-gated approval decisions, per-business feature access, AI budgets, failed job review and emergency controls. | Verify founder provisioning and recovery, delegated roles and a complete secret rotation drill. |
+| P01 | Authentication and onboarding | partial | Email confirmation, PKCE reset, backup TOTP, session enforcement and operator-only founder grants. | Verify hosted email delivery, reset, founder identity and TOTP. Configure a verified SMTP sender before public signup. |
+| P02 | Founder platform admin | started | MFA-gated approval decisions, per-business feature access, AI budgets, failed job review and emergency controls. | Verify hosted founder grant and recovery. Add delegated roles and complete a secret rotation drill. |
 | P03 | Business onboarding and staff | partial | One owner workspace and free-text category. | Workflow-specific onboarding, staff/branch permissions, imports and approval rules. |
 | P04 | Owner workspace and inventory | partial | Manual order, customer and catalogue operations; quantity contract aligned. | Assignments, exceptions, saved views, complete revision/return paths and real browser test. |
 | P05 | Advanced catalogue and AI | partial | Product groups, private photo module, restricted AI proposal implementation. | Real photo I/O, field-level provenance, bulk import, approved AI spend and actual inference. |

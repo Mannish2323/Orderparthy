@@ -9,7 +9,8 @@ begin
  insert into auth.users(id,aud,role,email,email_confirmed_at,created_at,updated_at,is_anonymous)
  values(u,'authenticated','authenticated',u::text||'@example.invalid',now(),now(),now(),false),
  (other,'authenticated','authenticated',other::text||'@example.invalid',now(),now(),now(),false);
- perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated','is_anonymous',false)::text,true);
+ insert into auth.sessions(id,user_id,aal,created_at,updated_at) values (u,u,'aal1',now(),now()),(other,other,'aal1',now(),now());
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'session_id',u,'role','authenticated','is_anonymous',false)::text,true);
  perform set_config('request.jwt.claim.sub',u::text,true);
  execute 'set local role authenticated';
  perform public.orderparthy_owner_command('setup','{"name":"Catalogue test","owner_name":"Test Owner","category":"General"}');
@@ -72,7 +73,7 @@ begin
  fail:=false;
  begin update public.op_catalogue_groups set published_revision=null where id=g;exception when insufficient_privilege then fail:=true; end;
  assert fail,'direct draft writes blocked';
- perform set_config('request.jwt.claims',jsonb_build_object('sub',other,'role','authenticated','is_anonymous',false)::text,true);
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',other,'session_id',other,'role','authenticated','is_anonymous',false)::text,true);
  perform set_config('request.jwt.claim.sub',other::text,true);
  perform public.orderparthy_owner_command('setup','{"name":"Other workspace","owner_name":"Other","category":"General"}');
  select count(*) into n from public.op_catalogue_groups;

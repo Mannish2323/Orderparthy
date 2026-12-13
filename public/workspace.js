@@ -1,3 +1,4 @@
+import {securityErrors,securityUI} from './account-security.js';
 import {createAutomation} from './automation.js';
 import {createOwnerControls} from './owner-controls.js';
 import {fetchJson,requestErrorText} from './workspace-request.js';
@@ -54,6 +55,7 @@ Object.assign(labels,{ai_disabled:'Live AI is not enabled for this deployment.',
 Object.assign(labels,{invalid_request:'Review the request and try again.',origin_not_allowed:'This request was blocked. Reload the official Orderparthy page and sign in again.',json_required:'The request format was not accepted. Reload the page.',request_too_large:'This request is too large. Reduce the amount of data and try again.',access_denied:'Your account does not have access to this record or action.',workspace_required:'Create a business workspace before continuing.',unexpected_auth_response:'Sign-in could not be confirmed. Try again or contact the project owner.',request_timeout:'The request timed out. Check whether any changes were saved before retrying.',media_confirmation_required:'Confirm removal first.',unknown_action:'This screen may be outdated. Reload the page and try again.'});
 Object.assign(labels,{invalid_knowledge:'Review business knowledge fields and their limits.',duplicate_knowledge_question:'Each question must be unique.',knowledge_incomplete:'Complete or remove unanswered entries before publishing.',invalid_automation_settings:'Only manual or assisted dry-run rules are supported.',automation_event_not_found:'This order event is not available in your workspace.'});
 Object.assign(labels,{engine_unavailable:'Automation needs a working database connection and the latest migration. Your manual workspace is still available.',feature_locked:'This feature needs founder approval, an active provider or owner consent.',takeover_required:'Take over this conversation before replying.',invalid_automation_settings:'Review operating hours, rules and numeric limits.'});
+Object.assign(labels,securityErrors);
 function failure(code){const e=Error(Object.hasOwn(labels,code)?labels[code]:'Request failed. Please reload the page or try again.');e.code=code;return e;}
 async function request(action,payload={}){
  return fetchJson(action.startsWith('engine_')?'/api/automation':'/api/workspace',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',body:JSON.stringify({action,payload})},{makeError:failure,fallback:'workspace_unavailable',timeoutMs:22000});
@@ -95,12 +97,52 @@ async function run(fn,{quiet=false,errorTarget=null}={}){
  const busyArea=entry.hidden?view:entryPanel;busyArea.setAttribute('aria-busy','true');
  try{await fn();}
  catch(e){
+  if(e.code==='mfa_required'){
+   try{await security.screen(e.code);return;}catch(err){e=err;}
+  }
   if(e.code==='session_required'){workspace=null;renderAuth('login');}
   displayFailure(e,errorTarget);
  }finally{
   busy=false;busyArea.setAttribute('aria-busy','false');
   for(const b of buttons)if(b.isConnected)b.disabled=false;
  }
+}
+function showSecurity(...parts){
+ entry.hidden=false;app.hidden=true;view.replaceChildren();entryPanel.replaceChildren(...parts);
+}
+async function securityRequest(action,payload){
+ try{return await request(action,payload);}
+ catch(error){
+  if(error.code!=='session_required')throw error;
+  await request('refresh');
+  return request(action,payload);
+ }
+}
+const security=securityUI({node,txt,field:input,form,submit:submitButton,button:(text,fn)=>button(text,()=>run(fn)),
+ show:showSecurity,request:securityRequest,boot,logout:signout,notice:message=>showNotice(message,'success')});
+function mailScreen(action,address=''){
+ const reset=action==='forgot_password';
+ const email=input('Email address',{type:'email',autocomplete:'email',required:true,maxLength:254,value:address});
+ showSecurity(txt('p','ACCOUNT ACCESS','eyebrow'),txt('h2',reset?'Reset your password':'Confirm your email'),
+  txt('p',reset?'Open the latest link in this browser. Keep your authenticator nearby if you use one.':'Request a new confirmation link for your account.','muted'),
+  form(async()=>{
+   await request(action,{email:val(email)});
+   renderAuth();showNotice('If the account is eligible, check your inbox and spam folder for a '+(reset?'reset':'confirmation')+' link.','success');
+  },email.wrap,submitButton(reset?'Send reset link':'Send confirmation link')),
+  button('Back to sign in',()=>renderAuth()));
+}
+function resetForm(factors){
+ const password=input('New password',{type:'password',minLength:12,maxLength:128,required:true,autocomplete:'new-password'},'At least 12 characters.');
+ const again=input('Repeat new password',{type:'password',minLength:12,maxLength:128,required:true,autocomplete:'new-password'});
+ const update=async proof=>{
+  if(password.el.value!==again.el.value)throw failure('password_mismatch');
+  const result=await request('reset_password',{...proof,password:password.el.value});
+  password.el.value=again.el.value='';renderAuth();
+  showNotice(result.provider_revoked?'Password updated. Sign in again.':'Password updated. Sign in again. We could not confirm sign-out on every device.',result.provider_revoked?'success':'info');
+ };
+ showSecurity(txt('p','ACCOUNT RECOVERY','eyebrow'),txt('h2','Choose a new password'),
+  factors.length?security.challenge(factors,update,'Save password',[password.wrap,again.wrap]):form(()=>update({}),password.wrap,again.wrap,submitButton('Save password')),
+  button('Cancel',()=>run(async()=>{await request('cancel_recovery');renderAuth();})));
 }
 function renderAuth(mode='login'){
  entry.hidden=false;app.hidden=true;entryPanel.setAttribute('aria-busy','false');view.replaceChildren();
@@ -115,7 +157,8 @@ function renderAuth(mode='login'){
   if(res.authenticated){await boot();return;}
   renderAuth('login');showNotice('Registration submitted. If a confirmation email is delivered, confirm your address and then sign in. Early-access email delivery may be restricted.','success');
  },email.wrap,password.wrap,submitButton(signup?'Create account':'Sign in')),
- node('hr',{class:'divider'}),txt('p','Early access: signup email delivery is subject to the project’s authentication email configuration. No public merchant onboarding or bot activation is promised yet.','fine'));
+ node('div',{class:'auth-links'},button('Forgot password?',()=>mailScreen('forgot_password',val(email))),button('Resend confirmation',()=>mailScreen('resend_confirmation',val(email)))),
+ txt('p','Early access is limited to approved email addresses.','fine'));
 }
 function renderSetup(){
  entry.hidden=false;app.hidden=true;entryPanel.setAttribute('aria-busy','false');
@@ -124,14 +167,14 @@ function renderSetup(){
  const category=input('Business category',{required:true,maxLength:80,placeholder:'e.g. Food, Fashion, Art, Retail, Services'},'Any category can be recorded. This release supports manual product orders.');
  entryPanel.replaceChildren(txt('p','STEP 01 / BUSINESS SETUP','eyebrow'),txt('h2','Create your workspace'),txt('p','Your records are private to your verified owner account. One business workspace per account is supported at present.','muted'),
  form(async()=>{const res=await cmd('setup',{name:val(name),owner_name:val(owner),category:val(category)});workspace=res.workspace;await openWorkspace();showNotice('Workspace created. Add your customers and catalogue to start.','success');},name.wrap,owner.wrap,category.wrap,submitButton('Create business workspace')),
- button('Sign out',()=>run(signout)));
+ button('Account security',()=>run(()=>security.screen())),button('Sign out',()=>run(signout)));
 }
 async function boot(){
  try{const res=await cmd('bootstrap');workspace=res.workspace;if(!workspace){renderSetup();return;}await openWorkspace();}
- catch(e){if(e.code==='session_required'){renderAuth();return;}throw e;}
+ catch(e){if(e.code==='session_required'){renderAuth();return;}if(e.code==='mfa_required')return security.screen(e.code);throw e;}
 }
 async function openWorkspace(){
- entry.hidden=true;app.hidden=false;$('business-name').textContent=workspace.name;$('business-category').textContent=workspace.category;await navigate('overview');
+ entryPanel.replaceChildren();entry.hidden=true;app.hidden=false;$('business-name').textContent=workspace.name;$('business-category').textContent=workspace.category;await navigate('overview');
 }
 async function signout(){const r=await request('logout');workspace=null;renderAuth();showNotice(r.provider_revoked?'Signed out.':'Signed out of this browser. Remote session revocation was not confirmed.','info');}
 function markView(name){current=name;for(const b of $('navigation').querySelectorAll('button')){if(b.dataset.view===name)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}}
@@ -397,6 +440,7 @@ async function orderDetail(id){
 }
 function settings(){
  view.replaceChildren(heading('Settings','Workspace identity and current feature availability.'),panel(txt('h2','Business profile'),detail([['Business name',workspace.name],['Owner name',workspace.owner_name],['Category',workspace.category],['Currency',workspace.currency],['Timezone',workspace.timezone],['Access','Owner only']]),txt('p','Business-profile editing, multiple locations and staff invitations are not yet available.','fine')),
+ panel(txt('h2','Sign-in security'),button('Manage authenticators',()=>run(()=>security.screen()))),
  panel(txt('h2','Connections'),button('Channel and payment setup',()=>run(()=>automation.studio('setup')))),panel(txt('h2','Infrastructure'),txt('p','See current Vercel and Supabase connectivity separately.','muted'),node('a',{href:'/status.html'},'Open system status')));
 }
 const mediaStudio=createProductMedia({node,txt,button,heading,panel,form,submitButton,empty,input,check,val,dateTime,showNotice,cmd,run,markView,view,requestMedia,openGroup:id=>catalogueStudio.open(id)});
@@ -406,11 +450,36 @@ const automation=createAutomation({node,txt,button,heading,panel,form,submitButt
 const catalogueStudio=createCatalogueStudio({node,txt,button,primary,heading,panel,form,submitButton,empty,input,area,select,check,val,grid,detail,table,money,dateTime,showNotice,cmd,run,markView,view,listSKUs:()=>list('products'),editSKU:editProduct,openPhotos:id=>mediaStudio.open(id),openIntelligence:id=>intelligenceStudio.open(id)});
 $('navigation').addEventListener('click',e=>{const b=e.target.closest('button[data-view]');if(b)run(()=>navigate(b.dataset.view));});
 $('logout').addEventListener('click',()=>run(signout));
-// Confirmation redirects may contain provider fragments. Do not persist or forward them.
-if(location.hash&&/access_token|refresh_token|error_description/.test(location.hash))history.replaceState(null,'',location.pathname+location.search);
-async function startWorkspace(){
+// Strip callback state before any application request. Never accept implicit tokens as a session.
+function takeCallback(){
+ const callback=new URL(location.href);
+ const fragment=new URLSearchParams(callback.hash.slice(1));
+ const authCode=callback.searchParams.get('code');
+ const linkError=fragment.has('error')||callback.searchParams.has('error');
+ const confirmed=fragment.get('type')==='signup'&&!linkError&&fragment.has('access_token');
+ const forgot=callback.hash==='#forgot-password';
+ if(authCode||linkError||forgot||fragment.has('access_token')||fragment.has('refresh_token')||fragment.has('error_description'))
+  history.replaceState(null,'',location.pathname);
+ return {authCode,linkError,confirmed,forgot};
+}
+// An email link can also target an already open tab without a document reload.
+window.addEventListener('hashchange',()=>{
+ const state=takeCallback();
+ if(state.linkError||state.confirmed||state.forgot)run(()=>startWorkspace(state));
+});
+async function startWorkspace({authCode,linkError,confirmed,forgot}=takeCallback()){
  entryPanel.setAttribute('aria-busy','true');
- try{await boot();}
+ try{
+  if(forgot){mailScreen('forgot_password');return;}
+  if(linkError){renderAuth();showNotice('This email link has expired or is invalid. Request a new link.','error');return;}
+  if(confirmed){renderAuth();showNotice('Email confirmation received. Sign in to continue.','success');return;}
+  if(authCode){
+   try{resetForm((await request('recovery_exchange',{code:authCode})).factors);}
+   catch(error){mailScreen('forgot_password');showNotice(lookupError(error),'error');}
+   return;
+  }
+  await boot();
+ }
  catch(e){
   if(!entry.hidden){
    entryPanel.replaceChildren(node('div',{class:'boot-recovery'},txt('p','CONNECTION CHECK','eyebrow'),txt('h2','Could not open your workspace'),txt('p',lookupError(e),'muted'),node('div',{class:'actions'},primary('Retry connection',()=>run(startWorkspace)),button('Go to sign in',()=>{showNotice();renderAuth();})),node('p',{class:'fine'},node('a',{href:'/status.html'},'Check system status'))));

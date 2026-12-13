@@ -11,7 +11,8 @@ begin
  insert into auth.users(id,aud,role,email,email_confirmed_at,created_at,updated_at,is_anonymous)
  values(u,'authenticated','authenticated',u::text||'@example.invalid',now(),now(),now(),false),
  (v,'authenticated','authenticated',v::text||'@example.invalid',now(),now(),now(),false);
- perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated','is_anonymous',false)::text,true);
+ insert into auth.sessions(id,user_id,aal,created_at,updated_at) values (u,u,'aal1',now(),now()),(v,v,'aal1',now(),now());
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'session_id',u,'role','authenticated','is_anonymous',false)::text,true);
  perform set_config('request.jwt.claim.sub',u::text,true);
  execute 'set local role authenticated';
  perform public.orderparthy_owner_command('setup','{"name":"Media test","owner_name":"Test Owner","category":"General"}');
@@ -46,7 +47,7 @@ begin
  fail:=false;
  begin update public.op_product_media set retired=false where id=k;exception when insufficient_privilege then fail:=true;end;
  assert fail,'direct mutation denied';
- perform set_config('request.jwt.claims',jsonb_build_object('sub',v,'role','authenticated','is_anonymous',false)::text,true);
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',v,'session_id',v,'role','authenticated','is_anonymous',false)::text,true);
  perform set_config('request.jwt.claim.sub',v::text,true);
  perform public.orderparthy_owner_command('setup','{"name":"Other workspace","owner_name":"Other","category":"General"}');
  perform public.orderparthy_owner_command('catalogue_save',jsonb_build_object('id',g2,'expected_version',0,'draft',d));

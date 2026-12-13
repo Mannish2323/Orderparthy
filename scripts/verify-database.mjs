@@ -26,7 +26,9 @@ async function client(){
 }
 async function login(c,owner){
  await c.query('reset role');
- await c.query("select set_config('request.jwt.claim.sub',$1,false),set_config('request.jwt.claims',$2,false)",[owner,JSON.stringify({sub:owner,role:'authenticated',is_anonymous:false})]);
+ const session_id=randomUUID();
+ await c.query("insert into auth.sessions(id,user_id,aal,created_at,updated_at) values($1,$2,'aal1',now(),now())",[session_id,owner]);
+ await c.query("select set_config('request.jwt.claim.sub',$1,false),set_config('request.jwt.claims',$2,false)",[owner,JSON.stringify({sub:owner,session_id,role:'authenticated',is_anonymous:false})]);
  await c.query('set role authenticated');
 }
 async function rpc(c,action,payload={}){
@@ -59,7 +61,8 @@ try{
  // Minimal Supabase contract fixtures. These verify SQL/RLS, not hosted Auth or Storage.
  await db.query(`
   create schema auth;
-  create table auth.users(id uuid primary key,aud text,role text,email text,email_confirmed_at timestamptz,created_at timestamptz,updated_at timestamptz,is_anonymous boolean not null default false);
+  create table auth.users(id uuid primary key,deleted_at timestamptz,banned_until timestamptz,aud text,role text,email text,email_confirmed_at timestamptz,created_at timestamptz,updated_at timestamptz,is_anonymous boolean not null default false);
+  create table auth.mfa_amr_claims(id uuid primary key default gen_random_uuid(),session_id uuid,authentication_method text,created_at timestamptz,updated_at timestamptz);
   create table auth.sessions(id uuid primary key,user_id uuid,factor_id uuid,aal text,created_at timestamptz,updated_at timestamptz,not_after timestamptz);
   create table auth.mfa_factors(id uuid primary key,user_id uuid,factor_type text,status text,created_at timestamptz,updated_at timestamptz);
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;

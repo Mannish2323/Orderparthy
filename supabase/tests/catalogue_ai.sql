@@ -8,7 +8,8 @@ begin
  insert into auth.users(id,aud,role,email,email_confirmed_at,created_at,updated_at,is_anonymous)
  values(u,'authenticated','authenticated',u::text||'@example.invalid',now(),now(),now(),false),
  (v,'authenticated','authenticated',v::text||'@example.invalid',now(),now(),now(),false);
- perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated','is_anonymous',false)::text,true);
+ insert into auth.sessions(id,user_id,aal,created_at,updated_at) values (u,u,'aal1',now(),now()),(v,v,'aal1',now(),now());
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'session_id',u,'role','authenticated','is_anonymous',false)::text,true);
  perform set_config('request.jwt.claim.sub',u::text,true);
  execute 'set local role authenticated';
  x:=public.orderparthy_owner_command('setup','{"name":"AI test","owner_name":"Test owner","category":"General"}');
@@ -54,7 +55,7 @@ begin
  denied:=false;
  begin perform public.orderparthy_ai_command('reserve',p||jsonb_build_object('id',gen_random_uuid()));exception when sqlstate '22023' then denied:=true;end;
  assert denied,'fourth attempt blocked';
- perform set_config('request.jwt.claims',jsonb_build_object('sub',v,'role','authenticated','is_anonymous',false)::text,true);
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',v,'session_id',v,'role','authenticated','is_anonymous',false)::text,true);
  perform set_config('request.jwt.claim.sub',v::text,true);
  x:=public.orderparthy_owner_command('setup','{"name":"Other AI test","owner_name":"Other","category":"General"}');
  execute 'reset role';

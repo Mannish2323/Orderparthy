@@ -1,9 +1,11 @@
+import {securityErrors,securityUI} from './account-security.js';
 import {founderTools} from './automation-admin.js';
 import {fetchJson,requestErrorText} from './workspace-request.js';
 import {PHASES} from './phase-register.js';
 const $=id=>document.getElementById(id);
 const entry=$('admin-entry'),app=$('admin-app'),view=$('admin-view'),notice=$('admin-notice');
 const errors={engine_unavailable:'The automation database is unavailable. Verify the worker connection and migration.',feature_locked:'Approve API requirements before enabling this feature.',session_required:'Sign in to your verified account.',platform_access_denied:'This account has not been assigned the founder role.',platform_mfa_required:'Verify your authenticator code before accessing platform data.',mfa_factor_exists:'An authenticator factor already exists. Verify that factor; if you lost its key, use a secure account recovery process.',invalid_mfa_code:'The authenticator code or factor was not accepted.',mfa_unavailable:'Authenticator service is unavailable or not configured.',confirmed_owner_required:'Confirm your email before using account security.',auth_failed:'Sign-in failed. Check your credentials.',email_not_confirmed:'Confirm your email and sign in again.',not_configured:'This environment has no production authentication configuration.',rate_limited:'Too many requests. Wait before retrying.',network_unavailable:'Connection interrupted. Check your connection.',request_timeout:'Request timed out. Refresh the current state before trying again.',workspace_unavailable:'The service is unavailable.',stale_record:'The record changed. Refresh before deciding again.',confirmation_required:'Confirm the action first.',requirement_not_found:'This requirement is no longer available.',access_denied:'Access denied.'};
+Object.assign(errors,securityErrors);
 const fail=code=>Object.assign(Error(errors[code]||'Request failed.'),{code});
 function node(tag,props={},...children){
  const n=document.createElement(tag);
@@ -29,6 +31,10 @@ async function run(fn,target){
  const buttons=[...document.querySelectorAll('button')].filter(x=>!x.disabled);buttons.forEach(b=>b.disabled=true);
  try{await fn();}
  catch(e){
+  if(['mfa_required','platform_mfa_required','recent_mfa_required','platform_access_denied'].includes(e.code)){
+   showEntry(txt('p','Checking access…'));
+   try{await security.screen(e.code);return;}catch(err){e=err;}
+  }
   const msg=requestErrorText(e,errors);
   if(e.code==='session_required')login();
   if(target?.isConnected){const box=node('div',{class:'form-feedback',role:'alert',tabIndex:-1},msg);target.prepend(box);box.focus();}
@@ -47,28 +53,16 @@ function login(){
  const pass=field('Password',{type:'password',required:true,maxLength:128,autocomplete:'current-password'});
  showEntry(txt('p','RESTRICTED PLATFORM ACCESS','eyebrow'),txt('h1','Platform sign in'),txt('p','Only a separately provisioned founder account with verified MFA can access administration.','muted'),
  form(async()=>{await request('login',{email:email.el.value.trim(),password:pass.el.value});pass.el.value='';await boot();},email.wrap,pass.wrap,submit('Sign in')),
- txt('p','New account? Register in the business workspace and verify your email first. Registration does not grant admin access.','fine'),node('a',{href:'/'},'Return to business workspace'));
+ node('a',{href:'/#forgot-password'},'Forgot password?'),txt('p','New account? Register in the business workspace and verify your email first. Registration does not grant admin access.','fine'),node('a',{href:'/'},'Return to business workspace'));
 }
 async function signOut(){const r=await request('logout');login();setNotice(r.provider_revoked?'Signed out.':'Browser session cleared; remote revocation was not confirmed.');}
-function mfaScreen(info,reason,enrolled=null){
- const parts=[txt('p','ACCOUNT SECURITY','eyebrow'),txt('h1',reason==='platform_mfa_required'?'Verify your authenticator':'Founder access is not assigned'),txt('p','Account ID: '+info.account_id,'muted'),txt('p','MFA protects your account but never grants a platform role. Founder assignment requires a separate verified provisioning step.','fine')];
- if(enrolled){parts.push(txt('h2','Set up your authenticator'),txt('p','Add a time-based account in your authenticator app using this manual key. Keep it private; do not share it in chat.'),txt('code',enrolled.manual_key,'manual-key'));}
- const factors=enrolled?[{id:enrolled.factor_id,status:'unverified'}]:info.factors;
- if(factors.length){
-  const choice=node('select',{},factors.map((f,i)=>node('option',{value:f.id},'Authenticator '+(i+1)+' · '+f.status)));
-  const code=field('Six-digit authenticator code',{inputMode:'numeric',autocomplete:'one-time-code',pattern:'[0-9]{6}',minLength:6,maxLength:6,required:true});
-  parts.push(form(async()=>{const value=code.el.value.trim();code.el.value='';await request('mfa_verify',{factor_id:choice.value,code:value});await boot();},node('label',{class:'field'},'Authenticator',choice),code.wrap,submit('Verify authenticator')));
-  if(factors.some(f=>f.status==='unverified')&&!enrolled)parts.push(txt('p','An incomplete enrollment exists. Use its previously saved key to verify. Lost keys require secure recovery.','fine'));
- }else parts.push(primary('Set up authenticator',async()=>{const result=await request('mfa_enroll');mfaScreen(info,reason,result);}));
- parts.push(node('div',{class:'actions'},btn('Check founder access',boot),btn('Sign out',signOut)),node('a',{href:'/'},'Business workspace'));
- showEntry(parts);
-}
+const security=securityUI({node,txt,field,form,submit,button:btn,show:showEntry,request:read,boot,logout:signOut,notice:setNotice,admin:true});
 async function boot(){
- try{const r=await read('admin_overview');entry.hidden=true;app.hidden=false;render('overview',r.data);}
+ try{const r=await read('admin_overview');entry.replaceChildren();entry.hidden=true;app.hidden=false;render('overview',r.data);}
  catch(e){
   if(e.code==='session_required'){login();return;}
-  if(['platform_access_denied','platform_mfa_required'].includes(e.code)){
-   const info=await read('mfa_status');mfaScreen(info,e.code);return;
+  if(['platform_access_denied','platform_mfa_required','mfa_required','recent_mfa_required'].includes(e.code)){
+   await security.screen(e.code);return;
   }
   showEntry(txt('h1','Could not open platform control'),txt('p',requestErrorText(e,errors),'muted'),primary('Retry',boot),btn('Go to sign in',async()=>login()));
  }
@@ -91,7 +85,7 @@ function render(name,data){
  screen=name;for(const b of $('admin-nav').querySelectorAll('button')){if(b.dataset.screen===name)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}
  if(name==='overview'){
   const c=data.counts;
-  view.replaceChildren(heading('Platform overview','Actual aggregate counts · Founder only',[btn('Refresh',()=>load('overview'))]),
+  view.replaceChildren(heading('Platform overview','Actual aggregate counts · Founder only',[btn('Manage authenticators',()=>security.screen()),btn('Refresh',()=>load('overview'))]),
    node('div',{class:'kpis'},kpi('Businesses',c.businesses,'Registered workspaces'),kpi('Orders',c.orders,'Merchant order records; not platform revenue'),kpi('Pending decisions',c.pending_requirements,'Pending / changes requested'),kpi('Approved requirements',c.approved_requirements,'Decision only; not active'),kpi('AI attempts',c.ai_attempts,'Reserved attempts, not billed usage'),kpi('Enabled AI pilots',c.enabled_ai_pilots,'Database allowlist')),
    panel(txt('h2','Release controls'),txt('p','Use Businesses to configure permissions, AI budgets and emergency stops. Provision credentials separately on the server.','muted'),node('div',{class:'actions'},primary('Review API requirements',()=>load('requirements')),btn('Development phases',()=>load('phases')))));
  }else if(name==='requirements'){

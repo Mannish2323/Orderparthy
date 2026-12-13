@@ -84,3 +84,10 @@ footer a {display:inline-flex;align-items:center;min-height:44px}
 .tabs,.heading .actions,.panel .actions {align-items:stretch}
 .heading {align-items:flex-start}
 @media(max-width:720px){.tabs button,.heading .actions button{font-size:14px;padding:10px 12px}}
+
+.auth-links{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px}
+.auth-links button.secondary{padding:6px 0;border:none;color:var(--accent,#3442a0);background:transparent;font-size:14px}
+.auth-links button:hover{text-decoration:underline}
+.entry-panel .manual-key,.security-id{padding:12px;border:1px dashed var(--line);border-radius:8px;background:var(--bg);font:600 14px/1.65 ui-monospace,monospace;overflow-wrap:anywhere;user-select:all}
+.entry-panel details,.admin-entry details{border-top:1px solid var(--line);padding-top:12px}
+.entry-panel summary,.admin-entry summary{cursor:pointer;font-weight:600;padding:8px 0}

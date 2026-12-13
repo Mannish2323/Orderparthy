@@ -21,14 +21,13 @@ const single = async (...args) => (await query(...args)).rows[0];
 const id = () => crypto.randomUUID();
 const owner = id(),
   other = id(),
-  session = id(),
   prod = id(),
   founder = id();
 const auth = async (user) => {
   await query(
     "select set_config('request.jwt.claim.sub',$1,true),set_config('request.jwt.claims',$2,true)",
     user,
-    JSON.stringify({ sub: user, session_id: session, is_anonymous: false, role: 'authenticated' })
+    JSON.stringify({ sub: user, session_id: user, is_anonymous: false, role: 'authenticated' })
   );
 };
 const rpc = async (a, p) => (await single('select public.orderparthy_owner_command($1,$2) x', a, p)).x;
@@ -37,6 +36,11 @@ const fixtures = async (user) => {
     'insert into auth.users(id,email,email_confirmed_at,is_anonymous) values($1,$2,now(),false)',
     user,
     user + '@example.invalid'
+  );
+  await query(
+    'insert into auth.sessions(id,user_id,created_at,updated_at) values($1,$2,now(),now())',
+    user,
+    user
   );
   await auth(user);
   return (await rpc('setup', { name: 'Test studio', owner_name: 'Test owner', category: 'Retail' })).workspace
@@ -61,11 +65,6 @@ const pool = {
 await query('begin');
 try {
   const w = await fixtures(owner);
-  await query(
-    'insert into auth.sessions(id,user_id,created_at,updated_at) values($1,$2,now(),now())',
-    session,
-    owner
-  );
   assert.equal((await single('select public.orderparthy_engine_identity(false) as x')).x.workspace, w);
   assert.equal(
     (await single("select has_schema_privilege('authenticated','op_engine','usage') as x")).x,
