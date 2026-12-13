@@ -37,6 +37,36 @@ const facts = {
 };
 const plan = (body, extra = {}) =>
   planMessage({ body, settings: defaults(), products: [item], facts, ...extra });
+test('founder scheduler health requires the platform identity check before touching the worker pool', async () => {
+  const actor = '00000000-0000-4000-8000-000000000001';
+  const env = { SUPABASE_URL: 'https://fixture.supabase.co', SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_fixture' };
+  const createRequest = () => new Request('https://fixture.invalid/api/automation', {
+    method: 'POST',
+    headers: { origin: 'https://fixture.invalid', 'content-type': 'application/json', cookie: '__Host-op_access=fixture' },
+    body: JSON.stringify({ action: 'founder_health' }),
+  });
+  const queries = [];
+  const pool = { connect: async () => ({
+    async query(sql) {
+      queries.push(sql);
+      return { rows: [{ heartbeat_age_seconds: 12, workspace_errors: 0, oldest_due_seconds: null, oldest_expired_hold_seconds: null, uncertain_jobs: 0 }] };
+    },
+    release() {},
+  }) };
+  const blocked = automationApi({ env, pool, fetchImpl: async () => Response.json({ message: 'recent_mfa_required' }, { status: 403 }) });
+  assert.equal((await blocked(createRequest())).status, 403);
+  assert.deepEqual(queries, []);
+  const allowed = automationApi({ env, pool, fetchImpl: async (url, init) => {
+    assert.equal(url.pathname, '/rest/v1/rpc/orderparthy_engine_identity');
+    assert.deepEqual(JSON.parse(init.body), { founder: true });
+    return Response.json({ actor, founder: true });
+  } });
+  const res = await allowed(createRequest());
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).data.status, 'ok');
+  assert.ok(queries.includes('select * from op_engine.scheduler_health()'));
+  assert.ok(queries.every(sql => !sql.includes('enter_workspace') && !sql.includes('record_sweep')));
+});
 test('approved facts, price and availability do not create commitments', () => {
   assert.equal(plan('Where is your shop?').revision, 4);
   assert.equal(plan('Where is your shop?').text, 'South market.');

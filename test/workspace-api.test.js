@@ -27,6 +27,14 @@ test('login uses only configured auth endpoint and never returns tokens to JS',a
  const set=res.headers.getSetCookie();assert.equal(set.length,2);
  assert.ok(set.every(x=>x.includes('HttpOnly')&&x.includes('Secure')&&x.includes('SameSite=Lax')));
 });
+test('invalid login credentials get an actionable error without returning provider details',async()=>{
+ for(const field of ['error_code','code']){
+  const handler=createWorkspaceHandler({env,fetchImpl:async()=>stub(400,{[field]:'invalid_credentials',message:'private provider details'})});
+  const res=await handler(req('login',{email:'owner@example.invalid',password:'typed-password'}));
+  assert.equal(res.status,401);
+  assert.deepEqual(await res.json(),{error:'invalid_credentials'});
+ }
+});
 test('signup pending confirmation does not expose provider user or fake a session',async()=>{
  const handler=createWorkspaceHandler({env,fetchImpl:async()=>stub(200,{id:'user',email:'owner@example.invalid'})});
  const res=await handler(req('signup',{email:'owner@example.invalid',password:'a-long-password'}));

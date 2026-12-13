@@ -1,10 +1,12 @@
+import {authLinkState} from './account-security.js';
+
 // The actual uploaded logo clip, remuxed without video re-encoding and stripped of audio for the web.
 // Fail open: no animation can block normal workspace use.
 export const INTRO_SEEN_KEY='orderparthy.brand-intro.v2';
 export function canAutoShow({seen=false,reducedMotion=false,saveData=false,effectiveType='',hidden=false}={}){
  return !seen&&!reducedMotion&&!saveData&&!hidden&&!['slow-2g','2g'].includes(effectiveType);
 }
-export function mountIntro({dialog,video,skip,replay,storage,document:doc,motion,connection,timers=globalThis}){
+export function mountIntro({dialog,video,skip,replay,storage,document:doc,motion,connection,autoShow=true,timers=globalThis}){
  if(!dialog||!video||!skip||!replay||typeof dialog.showModal!=='function'||typeof video.play!=='function')return null;
  let active=null;
  const close=(state=active)=>{
@@ -49,10 +51,10 @@ export function mountIntro({dialog,video,skip,replay,storage,document:doc,motion
  motion?.addEventListener?.('change',e=>{if(e.matches)close();});
  replay.hidden=false;
  replay.addEventListener('click',()=>start(true));
- start(false);
+ if(autoShow)start(false);
  return {start,close};
 }
 if(typeof document!=='undefined'){
  let storage;try{storage=window.sessionStorage;}catch{}
- mountIntro({dialog:document.getElementById('brand-intro'),video:document.getElementById('brand-video'),skip:document.getElementById('skip-intro'),replay:document.getElementById('replay-intro'),storage,document,motion:window.matchMedia('(prefers-reduced-motion: reduce)'),connection:navigator.connection});
+ mountIntro({dialog:document.getElementById('brand-intro'),video:document.getElementById('brand-video'),skip:document.getElementById('skip-intro'),replay:document.getElementById('replay-intro'),storage,document,motion:window.matchMedia('(prefers-reduced-motion: reduce)'),connection:navigator.connection,autoShow:!authLinkState(location).handled});
 }
