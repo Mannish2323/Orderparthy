@@ -25,16 +25,20 @@ function connections(login) {
   return { getPool, fetchImpl, statements };
 }
 
-test('production checks the dedicated login and releases the read-only probe', async () => {
+test('production checks the dedicated login and releases the read-only probe', async (t) => {
+  const log = t.mock.method(console, 'log', () => {});
   const db = connections('op_production');
   await verifyDeployment(production, db);
+  assert.deepEqual(log.mock.calls.map(call => call.arguments[0]), ['Production checks passed']);
   assert.ok(db.statements.includes('set local role op_engine_worker'));
   assert.match(db.statements.join(' '), /session_user.* = \$1/);
   assert.deepEqual(db.statements.slice(-3), ['commit', 'release', 'end']);
   assert.doesNotMatch(db.statements.join(' '), /enter_workspace|insert into|delete from/i);
 });
 
-test('preview and production cannot share the worker login', async () => {
+test('preview and production cannot share the worker login', async (t) => {
+  const log = t.mock.method(console, 'log', () => {});
+  const warning = t.mock.method(console, 'warn', () => {});
   const preview = { ...production, VERCEL_ENV: 'preview', VERCEL_GIT_COMMIT_REF: 'feature/automation-engine' };
   await verifyDeployment(preview, connections('op_runtime'));
   for (const [target, login] of [[production, 'op_runtime'], [preview, 'op_production']]) {
@@ -42,6 +46,8 @@ test('preview and production cannot share the worker login', async () => {
     await assert.rejects(verifyDeployment(target, db), /readiness check failed/);
     assert.equal(db.statements.at(-1), 'end');
   }
+  assert.deepEqual(log.mock.calls.map(call => call.arguments[0]), ['Pilot checks passed']);
+  assert.equal(warning.mock.callCount(), 2);
 });
 
 test('missing TLS configuration or live processing blocks a prelaunch deployment', async () => {
