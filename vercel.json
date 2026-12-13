@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "npm ci --ignore-scripts",
-  "buildCommand": "npm run check && npm test && node scripts/verify-preview.mjs",
+  "buildCommand": "npm run check && npm test && node scripts/verify-deployment.mjs",
   "outputDirectory": "public",
   "regions": [
     "bom1"

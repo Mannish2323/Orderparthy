@@ -24,6 +24,8 @@ create role op_runtime login noinherit nosuperuser nocreatedb nocreaterole nobyp
 grant op_engine_worker to op_runtime;
 ```
 
+The hosted pilot uses `op_runtime` on its protected branch and a separate `op_production` login in Vercel Production. Both assume the same restricted worker role. Store each URL only in its intended environment. For a rotation, update the matching login and Vercel secret together, redeploy that target and verify the restricted login in its build logs.
+
 Use `OP_ENGINE_DATABASE_URL` with a percent-encoded password and no query parameters. Use the provider’s correct host, port and login format. TLS certificate verification is mandatory. Supply `OP_DB_CA` with the certificate chain when required. Never use the database owner, service role or a browser-exposed variable. Keep the `op_engine` and `orderparthy_private` schemas outside the Data API. The trusted worker can select a workspace and must therefore be protected as a cross-merchant server credential. RLS scopes every engine table and operational read to that transaction. Private functions lock the workspace and reuse the existing inventory commands. Database events retain the workspace owner as the accountable principal and annotate automated acceptance and provider evidence separately.
 
 Use **one** scheduling mechanism.

@@ -1,9 +1,9 @@
 # Orderparthy — pending kaam aur launch flow
 
 **13 December 2026 · Automation aur inventory pilot**
-Local build, 108 Node tests aur PostgreSQL integration checks pass hue. Provider responses simulated the. Real customer message, live payment aur production deployment verify karna baaki hai.
+Local build, 112 Node tests aur PostgreSQL integration checks pass hue. Provider responses simulated the. Production aur preview ke worker logins alag hain. Vercel build dono environments mein database connection verify karta hai. Real customer message, live payment aur scheduler activation abhi pending hain.
 
-**P0 · 12 December 2026** — Protected feature preview aur live site ab ek hi prelaunch Supabase project use karte hain. Sabhi 9 migrations lag gayi hain. Local fresh install, upgrade, backup restore aur owner isolation pass hue. Preview mein sirf synthetic data use karo. Test accounts aur orders live site ke database mein bhi rahenge. Live providers band rakho. Real customers se pehle [preview ko isolate karo aur shared worker access hatao](infrastructure.md#environment-variables).
+**P0 · 12 December 2026** — Protected feature preview aur live site ab ek hi prelaunch Supabase project use karte hain. Sabhi 9 migrations lag gayi hain. Local fresh install, upgrade, backup restore aur owner isolation pass hue. Preview mein sirf synthetic data use karo. Test accounts aur orders live site ke database mein bhi rahenge. Live providers band rakho. Real customers se pehle [preview ko isolate karo aur shared database se preview worker ka access hatao](infrastructure.md#environment-variables).
 
 **Inventory verification** — [Stock adjustment, quantity limits aur checkout](product-quantity.md) mobile aur desktop par synthetic data se check kiye. Hosted owner account par payment aur pickup ka flow repeat karna baaki hai.
 
