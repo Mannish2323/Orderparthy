@@ -58,7 +58,7 @@ function login(){
 async function signOut(){const r=await request('logout');login();setNotice(r.provider_revoked?'Signed out.':'Browser session cleared; remote revocation was not confirmed.');}
 const security=securityUI({node,txt,field,form,submit,button:btn,show:showEntry,request:read,boot,logout:signOut,notice:setNotice,admin:true});
 async function boot(){
- try{const r=await read('admin_overview');entry.replaceChildren();entry.hidden=true;app.hidden=false;render('overview',r.data);}
+ try{await load('overview');entry.replaceChildren();entry.hidden=true;app.hidden=false;}
  catch(e){
   if(e.code==='session_required'){login();return;}
   if(['platform_access_denied','platform_mfa_required','mfa_required','recent_mfa_required'].includes(e.code)){
@@ -78,15 +78,31 @@ function requirementCard(r){
 }
 async function load(name,offset=0){
  if(name==='businesses'){const r=await read('admin_businesses',{offset});render(name,r.data);return;}
- const r=await read('admin_overview');render(name,r.data);
+ const r=await read('admin_overview');
+ const scheduler=name==='overview'
+  ? await read('founder_health').then(result=>result.data,error=>({error:error.code||'engine_unavailable'}))
+  : null;
+ render(name,r.data,scheduler);
 }
 const controls=founderTools({node,txt,heading,panel,view,btn,form,field,confirm,submit,when,read,request,setNotice,table,titleCase,load});
-function render(name,data){
+function schedulerPanel(health){
+ if(health?.error==='recent_mfa_required')
+  return panel(txt('h2','Automation scheduler'),btn('Verify authenticator to view scheduler',()=>security.screen('recent_mfa_required')));
+ if(!health||health.error)
+  return panel(txt('h2','Automation scheduler'),txt('p','Scheduler status is unavailable. Refresh to retry.','muted'));
+ const rows=[['Status',health.status==='ok'?'Healthy':'Needs attention'],['Last successful run',when(health.last_success_at)],
+  ['Oldest due job',health.oldest_due_seconds===null?'No overdue jobs':health.oldest_due_seconds+' seconds'],
+  ['Oldest expired stock hold',health.oldest_expired_hold_seconds===null?'No expired holds':health.oldest_expired_hold_seconds+' seconds'],
+  ['Workspace errors',health.workspace_errors],['Failed jobs',health.failed_jobs],['Uncertain deliveries',health.uncertain_jobs]];
+ return panel(txt('h2','Automation scheduler'),node('dl',{class:'details'},rows.map(([label,value])=>node('div',{},txt('dt',label),txt('dd',value)))));
+}
+function render(name,data,scheduler=null){
  screen=name;for(const b of $('admin-nav').querySelectorAll('button')){if(b.dataset.screen===name)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}
  if(name==='overview'){
   const c=data.counts;
   view.replaceChildren(heading('Platform overview','Actual aggregate counts · Founder only',[btn('Manage authenticators',()=>security.screen()),btn('Refresh',()=>load('overview'))]),
    node('div',{class:'kpis'},kpi('Businesses',c.businesses,'Registered workspaces'),kpi('Orders',c.orders,'Merchant order records; not platform revenue'),kpi('Pending decisions',c.pending_requirements,'Pending / changes requested'),kpi('Approved requirements',c.approved_requirements,'Decision only; not active'),kpi('AI attempts',c.ai_attempts,'Reserved attempts, not billed usage'),kpi('Enabled AI pilots',c.enabled_ai_pilots,'Database allowlist')),
+   schedulerPanel(scheduler),
    panel(txt('h2','Release controls'),txt('p','Use Businesses to configure permissions, AI budgets and emergency stops. Provision credentials separately on the server.','muted'),node('div',{class:'actions'},primary('Review API requirements',()=>load('requirements')),btn('Development phases',()=>load('phases')))));
  }else if(name==='requirements'){
   view.replaceChildren(heading('API requirements and approvals','Review purpose and setup needs before integration activation.',[btn('Refresh',()=>load('requirements'))]),panel(txt('h2','Approval boundaries'),txt('p','Do not paste keys or passwords here. Use the official provider console or a future audited secret provisioning workflow. Approval records are not activation or spending authorization.','muted'),node('div',{class:'actions'},node('a',{href:'https://supabase.com/dashboard/project/xbuuqiqmlrdoitgtccaz'},'Supabase console'),node('a',{href:'https://vercel.com/manish63018-3859s-projects/orderparthy'},'Vercel console'))),node('div',{class:'admin-section-grid'},data.requirements.map(requirementCard)));

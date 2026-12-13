@@ -10,7 +10,7 @@ export const PHASES=Object.freeze([
     "id": "P01",
     "title": "Authentication and onboarding",
     "status": "partial",
-    "current": "Email confirmation, PKCE reset, backup TOTP, session enforcement and operator-only founder grants.",
+    "current": "Email confirmation, PKCE reset, authenticator verification and session enforcement tested in isolated staging.",
     "exit": "Verify hosted email delivery, reset, founder identity and TOTP. Configure a verified SMTP sender before public signup."
   },
   {
@@ -31,8 +31,8 @@ export const PHASES=Object.freeze([
     "id": "P04",
     "title": "Owner workspace and inventory",
     "status": "partial",
-    "current": "Manual order, customer and catalogue operations; quantity contract aligned.",
-    "exit": "Assignments, exceptions, saved views, complete revision/return paths and real browser test."
+    "current": "Mobile staging verified manual customers, SKU stock, orders, collections, pickup, cancellation and printable summaries.",
+    "exit": "Assignments, exceptions, saved views, complete revision/return paths and a supervised merchant pilot."
   },
   {
     "id": "P05",
@@ -52,8 +52,8 @@ export const PHASES=Object.freeze([
     "id": "P07",
     "title": "Automation engine and rule builder",
     "status": "started",
-    "current": "Configurable modes, conditions, reviews, transactional jobs, dispatch leases, retries, scheduler, audit and emergency stop.",
-    "exit": "Load and failure testing, operational alerts and supervised pilot."
+    "current": "Production maintenance scheduler and protected health probe. Founder dashboard shows heartbeat and job health after MFA. Unpaid inventory expires for manual and paused workspaces.",
+    "exit": "Verify the production alert destination, measure scheduler capacity and complete the supervised pilot."
   },
   {
     "id": "P08",

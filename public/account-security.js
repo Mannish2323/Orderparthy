@@ -1,6 +1,7 @@
 export const securityErrors = {
  invalid_recovery_link:'Open the latest link in the same browser that requested it, or request a new link.',
  invalid_email:'Check your email address.',
+ invalid_credentials:'Email or password is incorrect.',
  same_password:'Choose a different password.',
  password_mismatch:'Enter the same password twice.',
  weak_password:'Choose a stronger password with at least 12 characters.',
@@ -13,26 +14,38 @@ export const securityErrors = {
  recent_mfa_required:'Verify again before making this change. Then review and resubmit it.',
 };
 
-export function passwordField(node, { autocomplete, minLength = 1, hint = '' }) {
- const id = 'auth-password';
+export function authLinkState({ search, hash }) {
+ const query = new URLSearchParams(search);
+ const fragment = new URLSearchParams(hash.slice(1));
+ const authCode = query.get('code');
+ const linkError = fragment.has('error') || query.has('error');
+ const confirmed = fragment.get('type') === 'signup' && !linkError && fragment.has('access_token');
+ const forgot = hash === '#forgot-password';
+ const handled = Boolean(authCode || linkError || forgot || fragment.has('access_token') ||
+  fragment.has('refresh_token') || fragment.has('error_description'));
+ return { authCode, linkError, confirmed, forgot, handled };
+}
+
+export function passwordField(node, { autocomplete, minLength = 1, hint = '', id = 'auth-password', label = 'Password' }) {
+ const fieldName = label.toLowerCase();
  const el = node('input', {
   id, name: 'password', type: 'password', required: true, autocomplete, minLength, maxLength: 128,
   'aria-describedby': hint ? id + '-hint' : undefined,
  });
  const toggle = node('button', {
-  type: 'button', class: 'secondary', 'aria-controls': id, 'aria-label': 'Show password',
+  type: 'button', class: 'secondary', 'aria-controls': id, 'aria-label': 'Show ' + fieldName,
   on: { click: () => setVisible(el.type === 'password') },
  }, 'Show');
  function setVisible(visible) {
   el.type = visible ? 'text' : 'password';
   const action = visible ? 'Hide' : 'Show';
   toggle.textContent = action;
-  toggle.setAttribute('aria-label', action + ' password');
+  toggle.setAttribute('aria-label', action + ' ' + fieldName);
  }
  return {
   el,
   hide: () => setVisible(false),
-  wrap: node('div', { class: 'field' }, node('label', { htmlFor: id }, 'Password'),
+  wrap: node('div', { class: 'field' }, node('label', { htmlFor: id }, label),
    node('div', { class: 'password-control' }, el, toggle),
    hint ? node('small', { id: id + '-hint' }, hint) : null),
  };

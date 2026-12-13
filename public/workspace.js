@@ -1,4 +1,4 @@
-import {passwordField,securityErrors,securityUI} from './account-security.js';
+import {authLinkState,passwordField,securityErrors,securityUI} from './account-security.js';
 import {createAutomation} from './automation.js';
 import {createOwnerControls} from './owner-controls.js';
 import {fetchJson,requestErrorText} from './workspace-request.js';
@@ -82,7 +82,14 @@ function focusFeedback(el){
 function displayFailure(error,errorTarget){
  const message=lookupError(error);
  if(errorTarget?.isConnected){
-  const local=node('div',{class:'form-feedback',role:'alert',tabIndex:-1},message);
+  const local=node('div',{class:'form-feedback',role:'alert',tabIndex:-1},txt('span',message));
+  const email=errorTarget.querySelector('input[autocomplete=email]');
+  if(email&&errorTarget.id==='owner-auth-form'){
+   if(error.code==='invalid_credentials') local.append(node('div',{class:'auth-links'},
+    button('Reset password',()=>{showNotice();mailScreen('forgot_password',email.value.trim());})));
+   if(error.code==='email_not_confirmed') local.append(node('div',{class:'auth-links'},
+    button('Resend confirmation email',()=>{showNotice();mailScreen('resend_confirmation',email.value.trim());})));
+  }
   errorTarget.prepend(local);focusFeedback(local);
  }else{
   showNotice(message,'error');focusFeedback(notice);
@@ -126,15 +133,20 @@ function mailScreen(action,address=''){
  showSecurity(txt('p','ACCOUNT ACCESS','eyebrow'),txt('h2',reset?'Reset your password':'Confirm your email'),
   txt('p',reset?'Open the latest link in this browser. Keep your authenticator nearby if you use one.':'Request a new confirmation link for your account.','muted'),
   form(async()=>{
-   await request(action,{email:val(email)});
-   renderAuth();showNotice('If the account is eligible, check your inbox and spam folder for a '+(reset?'reset':'confirmation')+' link.','success');
+   const address=val(email);
+   await request(action,{email:address});
+   renderAuth('login',address);showNotice(reset
+    ? 'If the address is eligible, a reset link will be sent. Check your inbox and spam folder, then open the latest link in this browser.'
+    : 'If the address is eligible, a confirmation link will be sent. Check your inbox and spam folder.','success');
+   focusFeedback(notice);
   },email.wrap,submitButton(reset?'Send reset link':'Send confirmation link')),
-  button('Back to sign in',()=>renderAuth()));
+  button('Back to sign in',()=>renderAuth('login',val(email))));
 }
 function resetForm(factors){
- const password=input('New password',{type:'password',minLength:12,maxLength:128,required:true,autocomplete:'new-password'},'At least 12 characters.');
- const again=input('Repeat new password',{type:'password',minLength:12,maxLength:128,required:true,autocomplete:'new-password'});
+ const password=passwordField(node,{id:'new-password',label:'New password',autocomplete:'new-password',minLength:12,hint:'At least 12 characters.'});
+ const again=passwordField(node,{id:'repeat-password',label:'Repeat new password',autocomplete:'new-password',minLength:12});
  const update=async proof=>{
+  password.hide();again.hide();
   if(password.el.value!==again.el.value)throw failure('password_mismatch');
   const result=await request('reset_password',{...proof,password:password.el.value});
   password.el.value=again.el.value='';renderAuth();
@@ -144,22 +156,24 @@ function resetForm(factors){
   factors.length?security.challenge(factors,update,'Save password',[password.wrap,again.wrap]):form(()=>update({}),password.wrap,again.wrap,submitButton('Save password')),
   button('Cancel',()=>run(async()=>{await request('cancel_recovery');renderAuth();})));
 }
-function renderAuth(mode='login'){
+function renderAuth(mode='login',address=''){
  entry.hidden=false;app.hidden=true;entryPanel.setAttribute('aria-busy','false');view.replaceChildren();
  const signup=mode==='signup';
- const email=input('Email address',{type:'email',required:true,maxLength:254,autocomplete:'email',placeholder:'you@business.com'});
+ const email=input('Email address',{type:'email',required:true,maxLength:254,autocomplete:'email',value:address,placeholder:'you@business.com'});
  const password=passwordField(node,signup
   ? {autocomplete:'new-password',minLength:12,hint:'At least 12 characters.'}
   : {autocomplete:'current-password'});
- const tabs=node('div',{class:'tabs'},button('Sign in',()=>{showNotice();renderAuth('login');},signup?'secondary':''),button('Create account',()=>{showNotice();renderAuth('signup');},signup?'':'secondary'));
- entryPanel.replaceChildren(txt('p','OWNER ACCESS','eyebrow'),txt('h2',signup?'Create your account':'Welcome back'),txt('p',signup?'Start with a verified email and set up your business.':'Sign in to your private business workspace.','muted'),tabs,
- form(async()=>{
+ const tabs=node('div',{class:'tabs'},button('Sign in',()=>{showNotice();renderAuth('login',val(email));},signup?'secondary':''),button('Create account',()=>{showNotice();renderAuth('signup',val(email));},signup?'':'secondary'));
+ const authForm=form(async()=>{
   password.hide();
-  const res=await request(mode,{email:val(email),password:password.el.value});
+  const address=val(email);
+  const res=await request(mode,{email:address,password:password.el.value});
   password.el.value='';
   if(res.authenticated){await boot();return;}
-  renderAuth('login');showNotice('Registration submitted. If a confirmation email is delivered, confirm your address and then sign in. Early-access email delivery may be restricted.','success');
- },email.wrap,password.wrap,submitButton(signup?'Create account':'Sign in')),
+  renderAuth('login',address);showNotice('Check your inbox and spam folder for a confirmation link. If your email is already confirmed, sign in or use Forgot password.','success');focusFeedback(notice);
+ },email.wrap,password.wrap,submitButton(signup?'Create account':'Sign in'));
+ authForm.id='owner-auth-form';
+ entryPanel.replaceChildren(txt('p','OWNER ACCESS','eyebrow'),txt('h2',signup?'Create your account':'Welcome back'),txt('p',signup?'Start with a verified email and set up your business.':'Sign in to your private business workspace.','muted'),tabs,authForm,
  node('div',{class:'auth-links'},button('Forgot password?',()=>mailScreen('forgot_password',val(email))),button('Resend confirmation',()=>mailScreen('resend_confirmation',val(email)))),
  txt('p','Early access is limited to approved email addresses.','fine'));
 }
@@ -246,7 +260,7 @@ async function overview(){
  kpi('Cancelled orders',s.cancelled,'Unpaid orders cancelled')),
  ...(s.inventory_units?[panel(txt('h2','Inventory quantities'),txt('p',s.low_stock_products+' active SKU(s) at or below their low-stock threshold. Available stock excludes holds and paid allocations.','inventory-note'),s.inventory_units.length?table(['Selling unit','Physical stock','Unpaid holds','Paid allocation','Available stock','Units sold'],s.inventory_units.map(i=>[i.selling_unit,i.on_hand_qty,i.reserved_qty,i.committed_qty,i.available_stock,i.units_sold])):txt('p','Add a SKU to start tracking quantities.','muted'),txt('p','All SKU quantities, grouped by selling unit. Sold units come from fully paid orders. Order counts appear separately above. Inactive SKUs cannot be ordered.','fine'),button('Manage quantities',()=>run(()=>list('products'))))]:[]),
  panel(txt('h2','Your next steps'),txt('p','Customers: '+s.customers+' · Active catalogue items: '+s.products+' · Non-cancelled orders: '+s.orders,'muted'),
- node('div',{class:'actions'},button('Add customer',()=>run(()=>editCustomer())),button('Add product draft',()=>run(()=>catalogueStudio.editDraft())),button('All orders',()=>run(()=>navigate('orders'))))),
+ node('div',{class:'actions'},button('Add customer',()=>run(()=>editCustomer())),button('Add sellable SKU',()=>run(()=>editProduct())),button('All orders',()=>run(()=>navigate('orders'))))),
  panel(txt('h2','Recent orders'),recent.rows.length?orderRows(recent.rows.slice(0,5)):empty('No orders yet','Add a customer and an available product to create the first order.',primary('Create an order',()=>run(newOrder)))),
  panel(txt('h2','Customer conversations'),engine?txt('p',engine.counts.review+' awaiting approval · '+engine.counts.failures+' exceptions · '+engine.counts.human+' human takeovers','muted'):null,node('div',{class:'actions'},button('Open inbox',()=>run(()=>automation.inbox())),button('Approvals and exceptions',()=>run(()=>automation.studio('review'))),button('Quotes and bookings',()=>run(()=>automation.studio('records'))))));
 }
@@ -404,10 +418,30 @@ async function newOrder(){
  fulfilmentChanged();displayLines();
  await Promise.all([findCustomers(),findProducts()]);
 }
+function printOrderSummary(order, items){
+ const sheet=node('section',{class:'print-order-sheet'},
+  txt('h1',workspace.name),txt('h2','Order summary '+orderRef(order.order_number)),
+  detail([['Customer',order.customer_name],['Order status',readable(order.status)],
+   ['Order placed',dateTime(order.created_at)+' (Asia/Kolkata)'],['Promised date',order.due_on],
+   ['Fulfilment',readable(order.fulfilment)],
+   ...(order.fulfilment==='pickup'?[]:[['Delivery address',order.delivery_address]])]),
+  table(['Item','Quantity','Unit price','Line total'],items.map(item=>[
+   item.name+' · '+item.sku+(item.variant?' · '+item.variant:''),item.quantity+' '+(item.selling_unit||'piece'),
+   money(item.unit_price_minor),money(item.line_total_minor)
+  ])),
+  detail([['Items subtotal',money(order.items_total_minor)],['Delivery fee',money(order.delivery_fee_minor)],
+   ['Order total',money(order.total_minor)],['Recorded collections',money(order.received_minor)],
+   ['Outstanding amount',order.status==='cancelled'?'No amount due':money(order.total_minor-order.received_minor)],
+   ['Payment status',paymentState(order)]]));
+ document.querySelector('.print-order-sheet')?.remove();
+ document.body.append(sheet);
+ window.addEventListener('afterprint',()=>sheet.remove(),{once:true});
+ window.print();
+}
 async function orderDetail(id){
  markView('orders');const d=await cmd('order_detail',{order_id:id}),o=d.order;
  const stage=nextStage(o),outstanding=remainingCollection(o);
- const statusActions=[button('Refresh order',()=>run(()=>orderDetail(id)))];
+ const statusActions=[button('Refresh order',()=>run(()=>orderDetail(id))),button('Print order summary',()=>printOrderSummary(o,d.items))];
  if(stage)statusActions.push(primary(nextAction(o),()=>run(async()=>{await cmd('order_status',{order_id:id,expected_status:o.status,status:stage});await orderDetail(id);showNotice('Order status updated.','success');})));
  const cancellation=[];
  if(o.status==='accepted'&&o.received_minor===0&&o.inventory_state==='reserved'&&!reservationExpired(o)){
@@ -455,15 +489,9 @@ $('navigation').addEventListener('click',e=>{const b=e.target.closest('button[da
 $('logout').addEventListener('click',()=>run(signout));
 // Strip callback state before any application request. Never accept implicit tokens as a session.
 function takeCallback(){
- const callback=new URL(location.href);
- const fragment=new URLSearchParams(callback.hash.slice(1));
- const authCode=callback.searchParams.get('code');
- const linkError=fragment.has('error')||callback.searchParams.has('error');
- const confirmed=fragment.get('type')==='signup'&&!linkError&&fragment.has('access_token');
- const forgot=callback.hash==='#forgot-password';
- if(authCode||linkError||forgot||fragment.has('access_token')||fragment.has('refresh_token')||fragment.has('error_description'))
-  history.replaceState(null,'',location.pathname);
- return {authCode,linkError,confirmed,forgot};
+ const state=authLinkState(location);
+ if(state.handled)history.replaceState(null,'',location.pathname);
+ return state;
 }
 // An email link can also target an already open tab without a document reload.
 window.addEventListener('hashchange',()=>{

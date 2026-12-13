@@ -10,6 +10,7 @@ The owner workspace runs on Node.js, Vercel and Supabase. This guide covers owne
 - Customer and catalogue creation/editing, paginated search, variant-specific SKU, price and available stock.
 - Multi-item manual orders with confirmed customer and product versions, integer paise, atomic stock allocation, immutable line snapshots, unique per-workspace order sequence and retry IDs.
 - Independent work stage and owner-recorded collection status; order details, history, exact full manual collections and unpaid unstarted cancellation. Existing partial history remains readable and its complete remainder can be settled. Preparation requires full collection. Preparing/ready cancellation is blocked to avoid restocking consumed material.
+- **Print order summary** opens the browser print dialog with the order reference, items, fulfilment details, payment status and totals. Save as PDF from the dialog when a copy is needed. Review the order first so the copy reflects its latest state.
 - SKU physical, reserved, paid-allocation, available and sold quantities; minimum/maximum/increment controls, low-stock warnings, cumulative automation allowances, checkout expiry, reasoned stock corrections and an audit ledger. See [product quantity](product-quantity.md) for the exact rules and release migration.
 - All-time metrics: accepted non-cancelled value, manual and provider-verified collections, outstanding, open/completed/cancelled counts. Not statutory revenue or verified bank settlement.
 
