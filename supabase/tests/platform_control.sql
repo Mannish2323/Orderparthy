@@ -9,6 +9,8 @@ begin
  (v,'authenticated','authenticated',v::text||'@example.invalid',now(),now(),now(),false);
  insert into auth.mfa_factors(id,user_id,factor_type,status,created_at,updated_at) values(f,u,'totp','verified',now(),now());
  insert into auth.sessions(id,user_id,factor_id,aal,created_at,updated_at) values(sess,u,f,'aal2',now(),now());
+ insert into auth.sessions(id,user_id,aal,created_at,updated_at) values(v,v,'aal1',now(),now());
+ insert into auth.mfa_amr_claims(id,session_id,authentication_method,created_at,updated_at) values(gen_random_uuid(),sess,'totp',now(),now());
  perform set_config('request.jwt.claim.sub',u::text,true);
  perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated','is_anonymous',false,'aal','aal2','session_id',sess)::text,true);
  execute 'set local role authenticated';
@@ -90,7 +92,7 @@ begin
  x:=public.orderparthy_control_command('automation_preview',jsonb_build_object('event_id',e));
  assert x->>'outcome'='review' and x->>'payment_evidence'='owner_recorded_not_provider_verified','manual collection not gateway verification';
  perform set_config('request.jwt.claim.sub',v::text,true);
- perform set_config('request.jwt.claims',jsonb_build_object('sub',v,'role','authenticated','aal','aal2','session_id',sess)::text,true);
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',v,'role','authenticated','aal','aal1','session_id',v)::text,true);
  perform public.orderparthy_owner_command('setup','{"name":"Other test","owner_name":"Other","category":"General"}');
  x:=public.orderparthy_control_command('knowledge_get','{}');
  assert x->'published'='null'::jsonb,'knowledge tenant isolation';

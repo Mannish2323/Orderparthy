@@ -10,7 +10,8 @@ begin
  insert into auth.users(id,aud,role,email,email_confirmed_at,created_at,updated_at,is_anonymous)
  values (u,'authenticated','authenticated',u::text||'@example.invalid',now(),now(),now(),false),
  (v,'authenticated','authenticated',v::text||'@example.invalid',now(),now(),now(),false);
- perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated','is_anonymous',false)::text,true);
+ insert into auth.sessions(id,user_id,aal,created_at,updated_at) values (u,u,'aal1',now(),now()),(v,v,'aal1',now(),now());
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'session_id',u,'role','authenticated','is_anonymous',false)::text,true);
  perform set_config('request.jwt.claim.sub',u::text,true);
  execute 'set local role authenticated';
  x:=public.orderparthy_owner_command('setup','{"name":"Transaction test","owner_name":"Test Owner","category":"Retail"}');
@@ -69,7 +70,7 @@ begin
  fail:=false;
  begin update public.op_orders set received_minor=0 where id=o; exception when insufficient_privilege then fail:=true; end;
  assert fail,'direct money updates blocked';
- perform set_config('request.jwt.claims',jsonb_build_object('sub',v,'role','authenticated','is_anonymous',false)::text,true);
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',v,'session_id',v,'role','authenticated','is_anonymous',false)::text,true);
  perform set_config('request.jwt.claim.sub',v::text,true);
  x:=public.orderparthy_owner_command('setup','{"name":"Other test workspace","owner_name":"Other owner","category":"Other"}');
  select count(*) into n from public.op_orders;

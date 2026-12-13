@@ -10,15 +10,15 @@ export const PHASES=Object.freeze([
     "id": "P01",
     "title": "Authentication and onboarding",
     "status": "partial",
-    "current": "Email/password and account MFA implementation; founder identity is not yet provisioned.",
-    "exit": "Real SMTP, email confirmation, password recovery, MFA browser tests and verified founder assignment."
+    "current": "Email confirmation, PKCE reset, backup TOTP, session enforcement and operator-only founder grants.",
+    "exit": "Verify hosted email delivery, reset, founder identity and TOTP. Configure a verified SMTP sender before public signup."
   },
   {
     "id": "P02",
     "title": "Founder platform admin",
     "status": "started",
     "current": "MFA-gated approval decisions, per-business feature access, AI budgets, failed job review and emergency controls.",
-    "exit": "Verify founder provisioning and recovery, delegated roles and a complete secret rotation drill."
+    "exit": "Verify hosted founder grant and recovery. Add delegated roles and complete a secret rotation drill."
   },
   {
     "id": "P03",
