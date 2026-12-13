@@ -7,7 +7,7 @@ import { runtime, ingest, receipt } from '../lib/automation/store.js';
 import { drain } from '../lib/automation/worker.js';
 import { command } from '../lib/automation/commands.js';
 import { localTime } from '../lib/automation/planner.js';
-import { webhookApi, automationApi } from '../lib/automation/http.js';
+import { webhookApi, automationApi, workerApi } from '../lib/automation/http.js';
 import { createHmac } from 'node:crypto';
 
 assert.ok(
@@ -169,6 +169,20 @@ try {
     );
   };
   await save('manual');
+  const cronSecret = id();
+  const worker = workerApi({ pool, env: { ...env, CRON_SECRET: cronSecret } });
+  const workerRequest = (path, authorized = true) => worker(new Request('https://example.invalid/api/worker' + path, {
+    headers: authorized ? { authorization: 'Bearer ' + cronSecret } : {},
+  }));
+  assert.equal((await workerRequest('?health=1', false)).status, 403);
+  const unstarted = await workerRequest('?health=1');
+  assert.equal(unstarted.status, 503);
+  assert.equal((await unstarted.json()).last_completed_at, null);
+  assert.equal((await workerRequest('')).status, 200);
+  const healthy = await workerRequest('?health=1');
+  assert.equal(healthy.status, 200);
+  assert.ok((await healthy.json()).last_success_at);
+  assert.equal((await single("select has_function_privilege('authenticated','op_engine.scheduler_health()','execute') as allowed")).allowed, false);
   const data = {
     object: 'whatsapp_business_account',
     entry: [
@@ -242,6 +256,20 @@ try {
   await assert.rejects(() => approve(review), /stale_record/);
   await work();
   assert.equal(outgoing.at(-1), 'From 10 to 6.');
+  await send('When are you open?');
+  await work();
+  const rejected = (await asOwner('queue')).rows[0];
+  const sentBeforeRejection = outgoing.length;
+  await asOwner('decide', {
+    id: rejected.id,
+    state: rejected.state,
+    updated: rejected.updated_at.toISOString(),
+    decision: 'reject',
+    confirmed: true,
+  });
+  await assert.rejects(() => approve(rejected), /stale_record/);
+  await work();
+  assert.equal(outgoing.length, sentBeforeRejection);
   await send('QUOTE BLUE 2');
   await work();
   const rev = (await asOwner('queue')).rows[0];
@@ -515,6 +543,73 @@ try {
   assert.equal(summary.usage.budget_used, '2');
   assert.equal(summary.usage.tokens, '50');
   console.log('PASS constrained FAQ model, usage accounting and hard reservation check');
+
+  const liveChat = await send('Hi', '9777777777');
+  await work();
+  const liveThread = await one('select epoch from threads where id=$1', liveChat.thread);
+  await asOwner('takeover', { id: liveChat.thread, epoch: liveThread.epoch, human: true });
+  const abandonedRequest = id();
+  await asOwner('send', { id: liveChat.thread, request: abandonedRequest, text: 'One reply only.' });
+  let transactions = 0;
+  const interrupted = (workspace, fn) => {
+    if (++transactions === 3) throw Error('simulated worker exit before finalization');
+    return within(workspace, fn);
+  };
+  const sentBeforeExit = outgoing.length;
+  await assert.rejects(() => drain(interrupted, w, io, { limit: 1, tick: false }), /simulated worker exit/);
+  assert.equal(outgoing.length, sentBeforeExit + 1);
+  const abandoned = await one('select id,state from jobs where dedupe=$1', 'owner:' + abandonedRequest);
+  assert.equal(abandoned.state, 'sending');
+  await one("update jobs set due_at=clock_timestamp()-interval '3 minutes' where id=$1", abandoned.id);
+  const pausedRequest = id();
+  await asOwner('send', { id: liveChat.thread, request: pausedRequest, text: 'Queued before the pause.' });
+  await one("update jobs set due_at=clock_timestamp()-interval '3 minutes' where dedupe=$1", 'owner:' + pausedRequest);
+  await asFounder('stop', { confirmed: true, stopped: true });
+
+  const manualOwner = id();
+  const manualWorkspace = await fixtures(manualOwner);
+  async function expiredHold(user) {
+    await auth(user);
+    const product = await rpc('product_save', {
+      id: id(), sku: 'EXPIRES', name: 'Test reserve', unit_price_minor: 200, on_hand_qty: 1,
+    });
+    const customer = await rpc('customer_save', { id: id(), name: 'Test customer' });
+    const order = await rpc('order_create', {
+      id: id(), customer_id: customer.id, customer_version: customer.version, confirmed: true,
+      source: 'walk_in', fulfilment: 'pickup', payment_preference: 'cash', delivery_fee_minor: 0,
+      items: [{ product_id: product.id, version: product.version, unit_price_minor: 200, quantity: 1 }],
+    });
+    await query("update public.op_orders set reservation_expires_at=clock_timestamp()-interval '3 minutes' where id=$1", order.id);
+    return { order: order.id, product: product.id };
+  }
+  const manualHold = await expiredHold(manualOwner);
+  const pausedHold = await expiredHold(owner);
+  assert.equal(await single('select 1 from op_engine.controls where workspace_id=$1', manualWorkspace), undefined);
+  const beforeSweep = await workerRequest('?health=1');
+  assert.equal(beforeSweep.status, 503);
+  const backlog = await beforeSweep.json();
+  assert.ok(backlog.oldest_due_seconds >= 120);
+  assert.ok(backlog.oldest_expired_hold_seconds >= 120);
+  assert.equal((await single('select status from public.op_orders where id=$1', manualHold.order)).status, 'accepted');
+
+  assert.equal((await workerRequest('')).status, 200);
+  assert.equal((await workerRequest('')).status, 200);
+  for (const { order, product } of [manualHold, pausedHold]) {
+    assert.equal((await single('select status from public.op_orders where id=$1', order)).status, 'cancelled');
+    assert.equal((await single('select available_stock from public.op_products where id=$1', product)).available_stock, '1');
+  }
+  assert.equal((await one('select state from jobs where id=$1', abandoned.id)).state, 'uncertain');
+  assert.equal((await one('select state from jobs where dedupe=$1', 'owner:' + pausedRequest)).state, 'queued');
+  const afterSweep = await workerRequest('?health=1');
+  assert.equal(afterSweep.status, 503);
+  const health = await afterSweep.json();
+  assert.ok(health.last_success_at);
+  assert.equal(health.oldest_expired_hold_seconds, null);
+  assert.equal(health.oldest_due_seconds, null);
+  assert.ok(health.failed_jobs > 0);
+  assert.ok(health.uncertain_jobs >= 2);
+  assert.equal(outgoing.length, sentBeforeExit + 1);
+  console.log('PASS scheduler heartbeat, stopped and manual inventory expiry, and abandoned dispatch without replay');
 } finally {
   await query('rollback');
   await db.end();
