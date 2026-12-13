@@ -1,4 +1,4 @@
-import {securityErrors,securityUI} from './account-security.js';
+import {passwordField,securityErrors,securityUI} from './account-security.js';
 import {founderTools} from './automation-admin.js';
 import {fetchJson,requestErrorText} from './workspace-request.js';
 import {PHASES} from './phase-register.js';
@@ -50,9 +50,9 @@ async function read(action,payload={}){
 function showEntry(...parts){entry.hidden=false;app.hidden=true;view.replaceChildren();entry.replaceChildren(...parts);}
 function login(){
  const email=field('Email address',{type:'email',required:true,maxLength:254,autocomplete:'email'});
- const pass=field('Password',{type:'password',required:true,maxLength:128,autocomplete:'current-password'});
+ const pass=passwordField(node,{autocomplete:'current-password'});
  showEntry(txt('p','RESTRICTED PLATFORM ACCESS','eyebrow'),txt('h1','Platform sign in'),txt('p','Only a separately provisioned founder account with verified MFA can access administration.','muted'),
- form(async()=>{await request('login',{email:email.el.value.trim(),password:pass.el.value});pass.el.value='';await boot();},email.wrap,pass.wrap,submit('Sign in')),
+ form(async()=>{pass.hide();await request('login',{email:email.el.value.trim(),password:pass.el.value});pass.el.value='';await boot();},email.wrap,pass.wrap,submit('Sign in')),
  node('a',{href:'/#forgot-password'},'Forgot password?'),txt('p','New account? Register in the business workspace and verify your email first. Registration does not grant admin access.','fine'),node('a',{href:'/'},'Return to business workspace'));
 }
 async function signOut(){const r=await request('logout');login();setNotice(r.provider_revoked?'Signed out.':'Browser session cleared; remote revocation was not confirmed.');}

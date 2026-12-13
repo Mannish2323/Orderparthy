@@ -13,6 +13,31 @@ export const securityErrors = {
  recent_mfa_required:'Verify again before making this change. Then review and resubmit it.',
 };
 
+export function passwordField(node, { autocomplete, minLength = 1, hint = '' }) {
+ const id = 'auth-password';
+ const el = node('input', {
+  id, name: 'password', type: 'password', required: true, autocomplete, minLength, maxLength: 128,
+  'aria-describedby': hint ? id + '-hint' : undefined,
+ });
+ const toggle = node('button', {
+  type: 'button', class: 'secondary', 'aria-controls': id, 'aria-label': 'Show password',
+  on: { click: () => setVisible(el.type === 'password') },
+ }, 'Show');
+ function setVisible(visible) {
+  el.type = visible ? 'text' : 'password';
+  const action = visible ? 'Hide' : 'Show';
+  toggle.textContent = action;
+  toggle.setAttribute('aria-label', action + ' password');
+ }
+ return {
+  el,
+  hide: () => setVisible(false),
+  wrap: node('div', { class: 'field' }, node('label', { htmlFor: id }, 'Password'),
+   node('div', { class: 'password-control' }, el, toggle),
+   hint ? node('small', { id: id + '-hint' }, hint) : null),
+ };
+}
+
 export function securityUI({node,txt,field,form,submit,button,show,request,boot,logout,notice,admin=false}){
  const label=f=>'Authenticator ending in '+f.id.slice(-6);
  function challenge(factors,send,caption,extra=[]){
