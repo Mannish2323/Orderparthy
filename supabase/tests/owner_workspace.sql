@@ -44,7 +44,8 @@ begin
  fail:=false;
  begin perform public.orderparthy_owner_command('order_status',jsonb_build_object('order_id',o,'status','cancelled','expected_status','accepted','reason','test')); exception when sqlstate '22023' then fail:=true; end;
  assert fail,'paid cancellation blocked';
- req2:=req2||jsonb_build_object('items',jsonb_build_array(jsonb_build_object('product_id',p,'version',3,'unit_price_minor',12550,'quantity',1)));
+ select version into n from public.op_products where id=p;
+ req2:=req2||jsonb_build_object('items',jsonb_build_array(jsonb_build_object('product_id',p,'version',n,'unit_price_minor',12550,'quantity',1)));
  x:=public.orderparthy_owner_command('order_create',req2);
  assert (x->>'order_number')::int=2,'second order';
  x:=public.orderparthy_owner_command('order_status',jsonb_build_object('order_id',o2,'status','cancelled','expected_status','accepted','reason','test cancelled'));
@@ -52,7 +53,8 @@ begin
  assert n=1,'unpaid stock restored';
  x:=public.orderparthy_owner_command('overview','{}');
  assert (x->>'orders')::int=1 and (x->>'cancelled')::int=1 and (x->>'outstanding_minor')::bigint=0,'overview reconciles';
- req2:=req2||jsonb_build_object('id',o3,'items',jsonb_build_array(jsonb_build_object('product_id',p,'version',5,'unit_price_minor',12550,'quantity',1)));
+ select version into n from public.op_products where id=p;
+ req2:=req2||jsonb_build_object('id',o3,'items',jsonb_build_array(jsonb_build_object('product_id',p,'version',n,'unit_price_minor',12550,'quantity',1)));
  x:=public.orderparthy_owner_command('order_create',req2);
  fail:=false;
  begin perform public.orderparthy_owner_command('order_status',jsonb_build_object('order_id',o3,'status','preparing','expected_status','accepted'));exception when sqlstate '22023' then fail:=true;end;

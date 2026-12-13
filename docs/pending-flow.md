@@ -1,9 +1,11 @@
 # Orderparthy — pending kaam aur launch flow
 
-**12 December 2026 · Pilot code `3d8f260`**
-Local build, 90 Node tests aur PostgreSQL integration checks pass hue. Provider responses simulated the. Real customer message, live payment aur production deployment verify karna baaki hai.
+**13 December 2026 · Automation aur inventory pilot**
+Local build, 108 Node tests aur PostgreSQL integration checks pass hue. Provider responses simulated the. Real customer message, live payment aur production deployment verify karna baaki hai.
 
 **P0 · 12 December 2026** — Protected feature preview aur live site ab ek hi prelaunch Supabase project use karte hain. Sabhi 9 migrations lag gayi hain. Local fresh install, upgrade, backup restore aur owner isolation pass hue. Preview mein sirf synthetic data use karo. Test accounts aur orders live site ke database mein bhi rahenge. Live providers band rakho. Real customers se pehle [preview ko isolate karo aur shared worker access hatao](infrastructure.md#environment-variables).
+
+**Inventory verification** — [Stock adjustment, quantity limits aur checkout](product-quantity.md) mobile aur desktop par synthetic data se check kiye. Hosted owner account par payment aur pickup ka flow repeat karna baaki hai.
 
 **Pehla target** — Staging par ek test business, ek WhatsApp test number aur ek SKU ke saath enquiry se paid order aur delivery tak ka flow complete karo. Pehle AI assisted mode mein owner har proposal review kare. Successful checks ke baad selected rules ko automatic mode mein chalao.
 
